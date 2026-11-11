@@ -33,6 +33,16 @@ wearComposeMaterial = "1.6.2"
 wearTiles = "1.6.2"
 wearProtolayout = "1.4.2"
 concurrentFutures = "1.2.0"
+# Build-tool-only pins (Dependabot alerts #1-#8, 2026-11-06). AGP 9.4.x/9.5.x ship these at
+# vulnerable versions on the plugin classpath and in the lint tool; none of them is in the APK.
+# AGP 9.6.0-alpha03 itself moves to BouncyCastle 1.86 / Guava 33.7.2, so the signing code is
+# known to tolerate them. Drop each pin once a stable AGP ships the fixed version.
+bouncycastle = "1.86"
+guavaBuild = "33.7.2-jre"
+jose4j = "0.9.6"
+jdom2 = "2.0.6.1"
+commonsLang3 = "3.18.0"
+httpclient = "4.5.14"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -83,6 +93,15 @@ androidx-wear-tiles = { group = "androidx.wear.tiles", name = "tiles", version.r
 androidx-wear-protolayout = { group = "androidx.wear.protolayout", name = "protolayout", version.ref = "wearProtolayout" }
 androidx-wear-protolayout-material = { group = "androidx.wear.protolayout", name = "protolayout-material", version.ref = "wearProtolayout" }
 androidx-concurrent-futures = { group = "androidx.concurrent", name = "concurrent-futures", version.ref = "concurrentFutures" }
+# Build-tool pins (see the comment on `bouncycastle` above); referenced only from the root script.
+build-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
+build-bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
+build-bcutil = { group = "org.bouncycastle", name = "bcutil-jdk18on", version.ref = "bouncycastle" }
+build-guava = { group = "com.google.guava", name = "guava", version.ref = "guavaBuild" }
+build-jose4j = { group = "org.bitbucket.b_c", name = "jose4j", version.ref = "jose4j" }
+build-jdom2 = { group = "org.jdom", name = "jdom2", version.ref = "jdom2" }
+build-commons-lang3 = { group = "org.apache.commons", name = "commons-lang3", version.ref = "commonsLang3" }
+build-httpclient = { group = "org.apache.httpcomponents", name = "httpclient", version.ref = "httpclient" }
 
 [plugins]
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

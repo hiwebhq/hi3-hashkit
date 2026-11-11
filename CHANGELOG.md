@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.84.1
+
+Build-toolchain security update. No app code changes; the APK behaves identically to 0.84.0.
+
+- **Patched the Android Gradle Plugin's vulnerable build-time libraries.** Dependabot flagged
+  eight CVEs (BouncyCastle, Guava, jose4j, JDOM, Commons Lang, HttpClient) that AGP 9.4/9.5
+  pull onto the build classpath and into the lint tool. None of them ships in the app, but the
+  build now pins the fixed releases (`gradle/libs.versions.toml`, `build.gradle.kts`) so the
+  build machine and CI runner no longer load them. Release signing verified with apksigner.
+
 ## 0.84.0
 
 Security hardening release (independent audit, 2026-11-07). No new features.
