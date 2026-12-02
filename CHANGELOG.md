@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.84.2
+
+- Version bump only; no functional changes since 0.84.1.
+
 ## 0.84.1
 
 Build-toolchain security update. No app code changes; the APK behaves identically to 0.84.0.
