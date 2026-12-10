@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.86.0
+
+- **Magicminer support (monitoring).** Magicminer machines (verified live on an HQ01, 30× BM1370,
+  firmware v1.0.1) are found by scans and manual add and show hashrate, power, efficiency, chip
+  temperature, fans, shares, best difficulty, uptime and the active pool. Read-only: the
+  device's restart/pause/settings endpoints are not used until they are verified.
+
 ## 0.85.0
 
 - **Settings is easier to navigate.** The app update is pinned at the top, every other section

@@ -9,7 +9,7 @@ calculated, or estimated — so an estimate is never dressed up as a fact.
 **Android 8.0+. Sideload and go. Speaks 7 languages** — English, Spanish, Chinese
 (Simplified), Russian, German, French and Brazilian Portuguese, switchable per-app.
 
-Current release: **v0.85.0**.
+Current release: **v0.86.0**.
 
 ## 🏠 Made for the Home Miner Too
 
@@ -152,6 +152,7 @@ on real hardware; 🟡 same firmware/API, pending confirmation on that exact mod
 | **Braiins BMM 100** (Braiins OS) ✅ | Full (no power sensor) | Pause/Resume |
 | **WhatsMiner M2X–M6X** (BTMiner) 🟡 | Hashrate, shares, pool, chip temp, fans, power\* | — (encrypted token API) |
 | **FutureBit Apollo II** (Apollo OS, GraphQL) 🟡 | Hashrate, power, board temps, fans, shares, pool | — |
+| **Magicminer HQ01** (web API) 🟡 | Hashrate, power, chip temp, fans, shares, pool | — |
 | **Generic cgminer** (older Antminers, ePIC, Hiveon, and the long tail) 🟡 | Basic monitoring | — |
 
 \* WhatsMiner is implemented against MicroBT's documented BTMiner API and is compat-gated

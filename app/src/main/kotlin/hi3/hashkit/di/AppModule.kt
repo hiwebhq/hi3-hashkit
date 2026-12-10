@@ -142,6 +142,11 @@ abstract class AdapterModule {
     @IntoSet
     abstract fun futurebitApollo(adapter: hi3.hashkit.adapters.futurebit.ApolloAdapter): MinerAdapter
 
+    // Magicminer (HQ01): JSON on port 80 under /api/overview; ESP-Miner's path is a 404 there.
+    @Binds
+    @IntoSet
+    abstract fun magicminer(adapter: hi3.hashkit.adapters.magicminer.MagicMinerAdapter): MinerAdapter
+
     @Binds
     @IntoSet
     abstract fun demo(adapter: DemoMinerAdapter): MinerAdapter

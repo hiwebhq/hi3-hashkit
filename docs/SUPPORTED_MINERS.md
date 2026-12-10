@@ -36,6 +36,7 @@ need the exact unit that was tested.
 | WhatsMiner M2X/M3X/M5X/M6X | MicroBT BTMiner · 4028 `{"cmd":…}` | Hashrate, shares, uptime, pool, chip temp, fans, power (where reported) | — | 🟡 |
 | FutureBit Apollo II / Apollo BTC on Apollo OS | Apollo OS GraphQL on 5000 (`/api/graphql`, dashboard password) | Hashrate, power, efficiency, board temps, fans, chip clock, shares, uptime, pool, per-board | — (restart/pause/mode exist in the API, unverified) | 🟡 |
 | FutureBit Apollo BTC (older firmware with cgminer API on) | cgminer 4028 (via generic path) | Hashrate, shares, uptime, pool | — | 🟡 |
+| Magicminer HQ01 (30× BM1370) | Web API on 80 (`GET /api/overview`, no login) | Hashrate, expected hashrate, power, efficiency, chip temp, fans, frequency, chain voltage, shares, best difficulty, uptime, pool, chip count | — (restart/pause/settings POSTs exist in the API, unverified) | 🟡 |
 | Generic cgminer (long tail: older Antminers, ePIC, Hiveon…) | cgminer 4028 | Hashrate, shares, uptime, pool | — | 🟡 |
 | Demo | Synthetic | Full (demo mode only) | — | — |
 

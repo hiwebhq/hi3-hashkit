@@ -1,0 +1,392 @@
+{
+  "power_watts": 492.5874329,
+  "voltage_mv": 112900,
+  "current_ma": 0,
+  "temp_cores": [
+    65,
+    -1,
+    -1,
+    -1
+  ],
+  "temp_core_1": 65,
+  "temp_core_2": -1,
+  "temp_core_3": -1,
+  "temp_core_4": -1,
+  "temp_vr": 0,
+  "temp_board": 51,
+  "hashrate_ghs": 30553.6816406,
+  "hashrate_1h_ghs": 30593.7832031,
+  "hashrate_expected_ghs": 30600,
+  "error_rate_pct": 3.0702872,
+  "best_diff": 414788724,
+  "best_diff_session": 414788724,
+  "pool_diff": 30808,
+  "using_secondary": 0,
+  "heap_free": 16157976,
+  "heap_internal_free": 184219,
+  "heap_spiram_free": 16005672,
+  "voltage_target_mv": 11000,
+  "voltage_actual_mv": 11010,
+  "freq_target_mhz": 500,
+  "freq_actual_mhz": 500,
+  "wifi_ssid": "example-ssid",
+  "mac_addr": "02:00:00:00:08:12",
+  "hostname": "HQ01",
+  "minername": "worker1",
+  "ipv4": "192.168.1.50",
+  "wifi_status": "Initializing...",
+  "wifi_rssi": -90,
+  "ap_enabled": 0,
+  "eth_enabled": 1,
+  "eth_status": "ETH Connected",
+  "shares_accepted": 9939,
+  "shares_rejected": 5,
+  "shares_reject_reasons": [
+    {
+      "reason": "Stale",
+      "count": 5
+    }
+  ],
+  "uptime_sec": 34880,
+  "asic_model": "BM1370",
+  "stratum_url": "solo.ckpool.org",
+  "stratum_port": 3333,
+  "stratum_user": "bc1qexampleexampleexampleexampleexamplexyz0.worker1",
+  "stratum_diff_suggested": 16384,
+  "stratum_extranonce": 0,
+  "stratum_tls": 0,
+  "stratum_cert": "x",
+  "stratum_decode_coinbase": 0,
+  "secondary_url": "public-pool.io",
+  "secondary_port": 3333,
+  "secondary_user": "bc1qexampleexampleexampleexampleexamplexyz0.worker1",
+  "secondary_diff_suggested": 2000,
+  "secondary_extranonce": 0,
+  "secondary_tls": 0,
+  "secondary_cert": "x",
+  "secondary_decode_coinbase": 1,
+  "pool_response_ms": 18.7880001,
+  "fw_version": "v1.0.1",
+  "webui_version": "v1.0.1",
+  "model_name": "HQ01",
+  "reset_reason": "Software reset (esp_restart)",
+  "overheat_mode": 0,
+  "overheat_temp": 80,
+  "mining_active": true,
+  "fan_auto": 1,
+  "fan_speed_pct": 46.422287,
+  "fan_speed_manual_pct": 100,
+  "fan_speed_min_pct": 25,
+  "temp_target": 65,
+  "fan1_rpm": 2413,
+  "fan2_rpm": 2323,
+  "online_sec": 45074,
+  "block_found": 0,
+  "show_new_block": false,
+  "block_height": 979524,
+  "network_diff": 145088938867954,
+  "hash_stats": {
+    "asics": [
+      {
+        "total_ghs": 986.7910156,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 48527
+      },
+      {
+        "total_ghs": 1039.3723145,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 15195
+      },
+      {
+        "total_ghs": 1039.3735352,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 36987
+      },
+      {
+        "total_ghs": 992.1293335,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 274420
+      },
+      {
+        "total_ghs": 991.2703247,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 32397
+      },
+      {
+        "total_ghs": 998.1420288,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 93039
+      },
+      {
+        "total_ghs": 975.8083496,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 24445
+      },
+      {
+        "total_ghs": 1020.475647,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 365905
+      },
+      {
+        "total_ghs": 968.0774536,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 137790
+      },
+      {
+        "total_ghs": 1011.0267944,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 115155
+      },
+      {
+        "total_ghs": 1024.770752,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 307533
+      },
+      {
+        "total_ghs": 1091.4943848,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 186220
+      },
+      {
+        "total_ghs": 1011.833252,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 94684
+      },
+      {
+        "total_ghs": 1035.9724121,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 343540
+      },
+      {
+        "total_ghs": 1047.9815674,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 127079
+      },
+      {
+        "total_ghs": 1010.1740723,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 198127
+      },
+      {
+        "total_ghs": 990.3998413,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 216867
+      },
+      {
+        "total_ghs": 1025.6002197,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 243905
+      },
+      {
+        "total_ghs": 1045.3374023,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 317460
+      },
+      {
+        "total_ghs": 1016.0990601,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 85198
+      },
+      {
+        "total_ghs": 1044.4244385,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 86973
+      },
+      {
+        "total_ghs": 969.6833496,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 5537
+      },
+      {
+        "total_ghs": 998.0090942,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 213191
+      },
+      {
+        "total_ghs": 1015.2040405,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 208802
+      },
+      {
+        "total_ghs": 1028.9331055,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 23149
+      },
+      {
+        "total_ghs": 988.5480957,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 2924
+      },
+      {
+        "total_ghs": 1089.8747559,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 149082
+      },
+      {
+        "total_ghs": 961.8892822,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 11698
+      },
+      {
+        "total_ghs": 1051.1872559,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 35290
+      },
+      {
+        "total_ghs": 1083.7989502,
+        "cores": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "error_count": 69384
+      }
+    ]
+  }
+}
