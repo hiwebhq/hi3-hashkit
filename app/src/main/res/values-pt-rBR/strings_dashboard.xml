@@ -172,4 +172,8 @@
     <string name="dash_metric_wall_power">Potência na tomada</string>
     <string name="dash_metric_board_power">Potência da placa</string>
     <string name="dash_metric_wall_power_partial">Potência na tomada (%1$d/%2$d)</string>
+    <string name="dash_hidden_miners">Não exibidos: %1$d (fora de %2$s)</string>
+    <string name="dash_showing_all_farms">Exibindo todas as fazendas.</string>
+    <string name="dash_show_all">Mostrar todos</string>
+    <string name="dash_back_to_farm">Voltar para %1$s</string>
 </resources>

@@ -93,7 +93,32 @@ data class DashboardUiState(
     val activeFarmId: Long = -1,
     /** True when Settings pins a default farm — the dashboard hides the farm selector. */
     val farmPinned: Boolean = false,
+    /** Tracked miners the farm filter is keeping off the dashboard (other farms or unassigned). */
+    val hiddenByFarm: Int = 0,
+    /** True while the user has asked to see every farm for this session (settings untouched). */
+    val showingAllFarms: Boolean = false,
 )
+
+/** Which tracked miners the dashboard shows for the selected farm, and how many it leaves out. */
+internal object FarmView {
+    data class Result(val visible: List<hi3.hashkit.data.db.MinerEntity>, val hidden: Int)
+
+    /**
+     * With a farm active ([activeFarm] > 0) only its miners show, unless [showAll] lifts the
+     * filter. Demo miners follow [demoMode] alone and are never counted as hidden.
+     */
+    fun filter(
+        entities: List<hi3.hashkit.data.db.MinerEntity>,
+        activeFarm: Long,
+        showAll: Boolean,
+        demoMode: Boolean,
+    ): Result {
+        val candidates = entities.filter { demoMode || !it.isDemo }
+        if (activeFarm <= 0 || showAll) return Result(candidates, 0)
+        val visible = candidates.filter { it.farmId == activeFarm || it.isDemo }
+        return Result(visible, candidates.size - visible.size)
+    }
+}
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
@@ -154,6 +179,7 @@ class DashboardViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val searchQuery = kotlinx.coroutines.flow.MutableStateFlow("")
+    private val showAllFarms = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val selection = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
     private val bulkFlow = kotlinx.coroutines.flow.MutableStateFlow(BulkFlowState())
 
@@ -187,21 +213,16 @@ class DashboardViewModel @Inject constructor(
                 pollingEngine.lastRefresh,
                 settingsRepository.settings,
                 alertDao.observeUnresolvedCount(),
-                farmRepository.observeFarms(),
-            ) { entities, refresh, settings, unresolved, farms ->
+                farmRepository.observeFarms().combine(showAllFarms) { farms, all -> farms to all },
+            ) { entities, refresh, settings, unresolved, (farms, showAll) ->
                 val now = Instant.now()
                 // A default farm pinned in Settings wins over the last selector choice and
                 // hides the selector; if that farm was deleted, fall back to normal behavior.
                 val pinned = settings.pinnedFarmId.takeIf { id -> farms.any { it.id == id } }
                 // When a farm is active, show only its miners (demo miners always show in demo mode).
                 val activeFarm = pinned ?: settings.activeFarmId
-                val miners = entities
-                    .filter { e ->
-                        val demoOk = settings.demoModeEnabled || !e.isDemo
-                        val farmOk = activeFarm <= 0 || e.farmId == activeFarm || e.isDemo
-                        demoOk && farmOk
-                    }
-                    .map { repository.toDomain(it, now) }
+                val view = FarmView.filter(entities, activeFarm, showAll, settings.demoModeEnabled)
+                val miners = view.visible.map { repository.toDomain(it, now) }
                 DashboardUiState(
                     miners = miners,
                     totals = totalsOf(miners, settings),
@@ -213,6 +234,8 @@ class DashboardViewModel @Inject constructor(
                     farms = farms,
                     activeFarmId = activeFarm,
                     farmPinned = pinned != null,
+                    hiddenByFarm = view.hidden,
+                    showingAllFarms = showAll && activeFarm > 0,
                 )
             },
             searchQuery,
@@ -244,7 +267,13 @@ class DashboardViewModel @Inject constructor(
 
     /** Switch the dashboard to a farm (-1 = All farms). */
     fun setActiveFarm(id: Long) {
+        showAllFarms.value = false
         viewModelScope.launch { farmRepository.setActive(id) }
+    }
+
+    /** Lift (or restore) the farm filter for this session only; the saved farm choice is kept. */
+    fun setShowAllFarms(showAll: Boolean) {
+        showAllFarms.value = showAll
     }
 
     fun setDensity(density: hi3.hashkit.data.prefs.CardDensity) {

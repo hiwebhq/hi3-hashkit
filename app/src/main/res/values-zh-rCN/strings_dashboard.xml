@@ -172,4 +172,8 @@
     <string name="dash_metric_wall_power">墙插功率</string>
     <string name="dash_metric_board_power">主板功率</string>
     <string name="dash_metric_wall_power_partial">墙插功率（%1$d/%2$d）</string>
+    <string name="dash_hidden_miners">未显示：%1$d 台（不在 %2$s）</string>
+    <string name="dash_showing_all_farms">正在显示所有矿场。</string>
+    <string name="dash_show_all">显示全部</string>
+    <string name="dash_back_to_farm">返回 %1$s</string>
 </resources>

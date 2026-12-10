@@ -41,8 +41,8 @@ android {
         applicationId = "hi3.hashkit"
         minSdk = 26
         targetSdk = 37
-        versionCode = 155
-        versionName = "0.86.0"
+        versionCode = 156
+        versionName = "0.87.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

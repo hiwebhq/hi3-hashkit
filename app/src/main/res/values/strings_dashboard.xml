@@ -172,4 +172,8 @@
     <string name="dash_metric_wall_power">Wall power</string>
     <string name="dash_metric_board_power">Board power</string>
     <string name="dash_metric_wall_power_partial">Wall power (%1$d/%2$d)</string>
+    <string name="dash_hidden_miners">Not shown: %1$d (not in %2$s)</string>
+    <string name="dash_showing_all_farms">Showing all farms.</string>
+    <string name="dash_show_all">Show all</string>
+    <string name="dash_back_to_farm">Back to %1$s</string>
 </resources>

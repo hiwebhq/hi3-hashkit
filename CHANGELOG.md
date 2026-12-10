@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.87.0
+
+- **The dashboard says when a farm is hiding miners.** With a farm selected (or pinned as the
+  default), miners in other farms or in none are left off the dashboard, which looked like they
+  had vanished. A line now reads "Not shown: N (not in <farm>)" with **Show all**, which lifts
+  the filter until you tap **Back to <farm>** or pick a farm; the saved farm choice is untouched.
+
 ## 0.86.0
 
 - **Magicminer support (monitoring).** Magicminer machines (verified live on an HQ01, 30× BM1370,

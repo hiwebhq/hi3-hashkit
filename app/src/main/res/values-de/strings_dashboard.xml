@@ -172,4 +172,8 @@
     <string name="dash_metric_wall_power">Leistung an der Steckdose</string>
     <string name="dash_metric_board_power">Board-Leistung</string>
     <string name="dash_metric_wall_power_partial">Leistung an der Steckdose (%1$d/%2$d)</string>
+    <string name="dash_hidden_miners">Nicht angezeigt: %1$d (nicht in %2$s)</string>
+    <string name="dash_showing_all_farms">Alle Farmen werden angezeigt.</string>
+    <string name="dash_show_all">Alle anzeigen</string>
+    <string name="dash_back_to_farm">Zurück zu %1$s</string>
 </resources>

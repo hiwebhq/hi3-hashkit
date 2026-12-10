@@ -172,4 +172,8 @@
     <string name="dash_metric_wall_power">Мощность в розетке</string>
     <string name="dash_metric_board_power">Мощность платы</string>
     <string name="dash_metric_wall_power_partial">Мощность в розетке (%1$d/%2$d)</string>
+    <string name="dash_hidden_miners">Не показано: %1$d (не в %2$s)</string>
+    <string name="dash_showing_all_farms">Показаны все фермы.</string>
+    <string name="dash_show_all">Показать все</string>
+    <string name="dash_back_to_farm">Назад к %1$s</string>
 </resources>

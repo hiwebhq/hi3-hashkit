@@ -307,6 +307,9 @@ fun DashboardScreen(
             if (state.farms.isNotEmpty() && !state.farmPinned) {
                 item { FarmSelector(state, viewModel::setActiveFarm) }
             }
+            if (state.hiddenByFarm > 0 || state.showingAllFarms) {
+                item { HiddenMinersLine(state, viewModel::setShowAllFarms) }
+            }
             firmwareLatest?.takeIf { firmwareOutdated > 0 }?.let { latest ->
                 item { FirmwareUpdateBanner(firmwareOutdated, latest, context) }
             }
@@ -657,6 +660,30 @@ private fun FirmwareUpdateBanner(
                 stringResource(R.string.dash_firmware_banner, latest.tag, outdated),
                 style = MaterialTheme.typography.bodySmall,
                 color = HiBrand.textPrimary,
+            )
+        }
+    }
+}
+
+/**
+ * Says when the farm filter is keeping tracked miners off the dashboard, with a one-tap way to
+ * see them all (and back). Without it, miners in other farms or in none look like they vanished.
+ */
+@Composable
+private fun HiddenMinersLine(state: DashboardUiState, onShowAll: (Boolean) -> Unit) {
+    val farmName = state.farms.firstOrNull { it.id == state.activeFarmId }?.name.orEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            if (state.showingAllFarms) stringResource(R.string.dash_showing_all_farms)
+            else stringResource(R.string.dash_hidden_miners, state.hiddenByFarm, farmName),
+            style = MaterialTheme.typography.bodySmall,
+            color = HiBrand.textSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        androidx.compose.material3.TextButton(onClick = { onShowAll(!state.showingAllFarms) }) {
+            Text(
+                if (state.showingAllFarms) stringResource(R.string.dash_back_to_farm, farmName)
+                else stringResource(R.string.dash_show_all),
             )
         }
     }

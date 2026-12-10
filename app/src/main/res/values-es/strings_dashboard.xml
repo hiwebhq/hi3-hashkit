@@ -171,4 +171,8 @@
     <string name="dash_metric_wall_power">Potencia en la pared</string>
     <string name="dash_metric_board_power">Potencia de la placa</string>
     <string name="dash_metric_wall_power_partial">Potencia en la pared (%1$d/%2$d)</string>
+    <string name="dash_hidden_miners">No mostrados: %1$d (no están en %2$s)</string>
+    <string name="dash_showing_all_farms">Mostrando todas las granjas.</string>
+    <string name="dash_show_all">Mostrar todos</string>
+    <string name="dash_back_to_farm">Volver a %1$s</string>
 </resources>
