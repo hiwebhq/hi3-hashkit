@@ -75,7 +75,9 @@
     <string name="vm_add_already_tracked">已在跟踪中；地址已更新。</string>
     <string name="vm_add_unreachable">无法连接：%1$s</string>
     <string name="vm_add_cidr_hint">请输入私有 CIDR，例如 192.168.1.0/24。</string>
-    <string name="vm_add_range_too_large">网段大于 /%1$d——请缩小后再扫描。</string>
+    <string name="vm_add_range_too_large_named">%1$s 大于 /%2$d——请缩小后再扫描。</string>
+    <string name="vm_add_range_invalid">“%1$s”不是私有网段。请使用例如 192.168.1.0/24。</string>
+    <string name="vm_add_too_many_hosts">共 %1$d 个主机——每次扫描上限为 %2$d。请移除一个网段。</string>
     <string name="vm_add_scan_done">已扫描 %1$d 台主机，发现 %2$d 台矿机。</string>
     <string name="vm_add_scan_cancelled">扫描已取消。</string>
     <string name="vm_add_mdns_searching">正在通过 mDNS 搜索…</string>
@@ -129,4 +131,5 @@
     <string name="bulk_mode_quiet">安静模式</string>
     <string name="bulk_mode_normal">正常模式</string>
     <string name="bulk_mode_boost">加速模式</string>
+    <string name="vm_add_ignored">该地址在你的蜜罐忽略列表中。</string>
 </resources>

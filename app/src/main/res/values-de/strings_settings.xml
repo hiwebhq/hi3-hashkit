@@ -226,4 +226,17 @@
     <string name="set_secret_saved_label">%1$s (gespeichert – zum Ersetzen eingeben, leer zum Löschen)</string>
     <string name="set_secret_save">Speichern</string>
     <string name="set_secret_replace">Ersetzen</string>
+    <string name="set_search_hint">Einstellungen durchsuchen</string>
+    <string name="set_search_no_match">Keine Einstellung passt zu „%1$s“.</string>
+    <string name="set_group_general">ALLGEMEIN</string>
+    <string name="set_group_fleet">FLOTTE &amp; SCAN</string>
+    <string name="set_group_alerts">ALARME &amp; BENACHRICHTIGUNGEN</string>
+    <string name="set_group_integrations">INTEGRATIONEN</string>
+    <string name="set_group_app">APP &amp; DATEN</string>
+    <string name="set_section_honeypot">HONEYPOT-IGNORIERLISTE</string>
+    <string name="set_honeypot_label">Zu ignorierende IP-Adressen</string>
+    <string name="set_honeypot_hint">Köder, die keine echten Miner sind und bei Kontakt Alarm auslösen. Hashkit scannt, ergänzt und fragt keine Adresse dieser Liste ab. Trenne Adressen mit Kommas.</string>
+    <string name="set_honeypot_count">Ignorierte Adressen: %1$d</string>
+    <string name="set_honeypot_invalid">Keine IP-Adresse, übersprungen: %1$s</string>
+    <string name="set_honeypot_keywords">honeypot köder ignorieren</string>
 </resources>

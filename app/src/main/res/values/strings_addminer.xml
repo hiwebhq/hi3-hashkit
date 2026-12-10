@@ -10,8 +10,8 @@
     <string name="addm_probing">Probing…</string>
     <string name="addm_probe_add">Probe &amp; add</string>
     <string name="addm_scan_local_network">SCAN LOCAL NETWORK</string>
-    <string name="addm_scan_hint">Probes private addresses only, on miner ports only, with strict limits. Ranges wider than /22 are refused.</string>
-    <string name="addm_cidr_label">CIDR range</string>
+    <string name="addm_scan_hint">Probes private addresses only, on miner ports only, with strict limits. Ranges wider than /22 are refused. To scan several networks at once, separate them with commas, e.g. 10.0.0.0/24, 10.0.1.0/24.</string>
+    <string name="addm_cidr_label">Network ranges (comma-separated)</string>
     <string name="addm_scan">Scan</string>
     <string name="addm_hosts_progress">%1$d / %2$d hosts</string>
     <string name="addm_added">added</string>

@@ -29,6 +29,6 @@
     <!-- Add dialog -->
     <string name="farms_name">名称</string>
     <string name="farms_name_placeholder">家庭实验室</string>
-    <string name="farms_subnet_label">扫描子网（CIDR）</string>
+    <string name="farms_subnet_label">扫描子网（CIDR，用逗号分隔）</string>
     <string name="farms_create">创建</string>
 </resources>

@@ -29,6 +29,6 @@
     <!-- Add dialog -->
     <string name="farms_name">Nome</string>
     <string name="farms_name_placeholder">Lab de casa</string>
-    <string name="farms_subnet_label">Sub-rede de varredura (CIDR)</string>
+    <string name="farms_subnet_label">Sub-redes de varredura (CIDR, separadas por vírgulas)</string>
     <string name="farms_create">Criar</string>
 </resources>

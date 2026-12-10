@@ -58,6 +58,8 @@ data class AppSettings(
     val retentionDays: Int = 30,
     /** User-defined extra scan subnets (CSV of CIDRs), e.g. remote Tailscale-routed LANs. */
     val extraSubnetsCsv: String = "",
+    /** Honeypot/decoy IPs the app must never scan, add or poll (comma-separated IPv4). */
+    val honeypotIgnoreIps: String = "",
     /** Automatically scan the local subnet on launch so miners appear before you open Add. */
     val autoScanOnStartup: Boolean = true,
     /** Opt-in check of AxeOS firmware releases on GitHub (one documented external request). */
@@ -226,6 +228,7 @@ class SettingsRepository @Inject constructor(
         val btcPrice = double("btc_price")
         val retentionDays = int("retention_days")
         val extraSubnets = string("extra_subnets")
+        val honeypotIgnoreIps = string("honeypot_ignore_ips")
         val autoScanOnStartup = bool("auto_scan_on_startup")
         val firmwareUpdateCheck = bool("firmware_update_check")
         val safetyServiceEnabled = bool("safety_service_enabled")
@@ -328,7 +331,12 @@ class SettingsRepository @Inject constructor(
 
     private fun settingsFrom(p: androidx.datastore.preferences.core.Preferences): AppSettings {
         lastBuild?.let { if (it.first === p) return it.second }
-        return buildSettings(p).also { lastBuild = p to it }
+        return buildSettings(p).also {
+            lastBuild = p to it
+            // Enforced from the first settings read on, so nothing that reads settings before
+            // touching the network (scans, polls) can reach an ignored address.
+            hi3.hashkit.discovery.HoneypotIgnoreList.apply(it.honeypotIgnoreIps)
+        }
     }
 
     // One field per preference: inherently long, splitting it would only scatter the mapping.
@@ -347,6 +355,7 @@ class SettingsRepository @Inject constructor(
             btcPrice = p[Keys.btcPrice] ?: 0.0,
             retentionDays = (p[Keys.retentionDays] ?: 30).coerceIn(1, 3650),
             extraSubnetsCsv = p[Keys.extraSubnets] ?: "",
+            honeypotIgnoreIps = p[Keys.honeypotIgnoreIps] ?: "",
             autoScanOnStartup = p[Keys.autoScanOnStartup] ?: true,
             firmwareUpdateCheck = p[Keys.firmwareUpdateCheck] ?: false,
             safetyServiceEnabled = p[Keys.safetyServiceEnabled] ?: false,
@@ -449,6 +458,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setBtcPrice(value: Double) = edit { it[Keys.btcPrice] = value }
     suspend fun setRetentionDays(value: Int) = edit { it[Keys.retentionDays] = value }
     suspend fun setExtraSubnets(value: String) = edit { it[Keys.extraSubnets] = value }
+    suspend fun setHoneypotIgnoreIps(value: String) = edit { it[Keys.honeypotIgnoreIps] = value }
     suspend fun setAutoScanOnStartup(value: Boolean) = edit { it[Keys.autoScanOnStartup] = value }
     suspend fun setFirmwareUpdateCheck(value: Boolean) = edit { it[Keys.firmwareUpdateCheck] = value }
     suspend fun setSafetyServiceEnabled(value: Boolean) = edit { it[Keys.safetyServiceEnabled] = value }

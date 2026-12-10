@@ -42,8 +42,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +59,8 @@ import hi3.hashkit.ui.theme.HiBrand
 import hi3.hashkit.ui.util.launchChooser
 import hi3.hashkit.ui.theme.ThemeColor
 
-// Section order: alphabetical, with DATA & EXPORTS second-to-last and DEMO last
-// (user preference).
-@Suppress("LongMethod", "CyclomaticComplexMethod") // a declarative settings form: one block per section
+// Layout: a search box that stays put, the app update pinned on top, then collapsible
+// sections in five groups. Sections open on tap; searching opens every match.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -69,11 +70,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val settings = state.settings
-
-    val notifPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* worker/notifier check the grant themselves */ }
+    var query by rememberSaveable { mutableStateOf("") }
+    var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
 
     Scaffold(
         topBar = {
@@ -89,258 +87,619 @@ fun SettingsScreen(
         },
         containerColor = HiBrand.background,
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Section(stringResource(R.string.set_section_advanced)) {
-                val unlocked = settings.advancedUnlocked
-                Text(
-                    if (unlocked)
-                        stringResource(R.string.set_advanced_unlocked_desc)
-                    else
-                        stringResource(R.string.set_advanced_locked_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = HiBrand.textSecondary,
-                )
-                var codeInput by remember { mutableStateOf(settings.advancedUnlockCode) }
-                OutlinedTextField(
-                    value = codeInput,
-                    onValueChange = { codeInput = it },
-                    label = {
-                        Text(
-                            if (unlocked) stringResource(R.string.set_advanced_unlock_code_optional)
-                            else stringResource(R.string.set_advanced_unlock_code)
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                androidx.compose.material3.TextButton(onClick = {
-                    viewModel.setAdvancedUnlockCode(codeInput)
-                }) { Text(stringResource(R.string.set_advanced_apply_code)) }
-            }
-
-            Section(stringResource(R.string.set_section_alerts)) {
-                ToggleRow(
-                    stringResource(R.string.set_alerts_title),
-                    stringResource(R.string.set_alerts_subtitle),
-                    settings.alertsEnabled,
-                ) { enabled ->
-                    viewModel.setAlertsEnabled(enabled)
-                    if (enabled && Build.VERSION.SDK_INT >= 33) {
-                        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-                NumberRow(stringResource(R.string.set_alert_hashrate_below), settings.alertThresholds.hashrateBelowPercent.toInt().toString()) {
-                    it.toDoubleOrNull()?.let { v -> viewModel.setHashrateBelowPercent(v) }
-                }
-                NumberRow(stringResource(R.string.set_alert_chip_temp), settings.alertThresholds.chipTempC.toInt().toString()) {
-                    it.toDoubleOrNull()?.let { v -> viewModel.setChipTempThreshold(v) }
-                }
-                NumberRow(stringResource(R.string.set_alert_vr_temp), settings.alertThresholds.vrTempC.toInt().toString()) {
-                    it.toDoubleOrNull()?.let { v -> viewModel.setVrTempThreshold(v) }
-                }
-                NumberRow(stringResource(R.string.set_alert_reject_rate), settings.alertThresholds.rejectRatePercent.toString()) {
-                    it.toDoubleOrNull()?.let { v -> viewModel.setRejectRateThreshold(v) }
-                }
-                NumberRow(stringResource(R.string.set_alert_cooldown), (settings.alertThresholds.cooldownMs / 60000).toString()) {
-                    it.toLongOrNull()?.let { v -> viewModel.setCooldownMinutes(v) }
-                }
-            }
-
-            Section(stringResource(R.string.set_section_discovery)) {
-                NumberRow(
-                    stringResource(R.string.set_discovery_extra_subnets),
-                    settings.extraSubnetsCsv,
-                ) { viewModel.setExtraSubnets(it) }
-                Text(
-                    stringResource(R.string.set_discovery_subnets_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-            }
-
-            Section(stringResource(R.string.set_section_display)) {
-                Text(
-                    androidx.compose.ui.res.stringResource(hi3.hashkit.R.string.language_title),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    androidx.compose.ui.res.stringResource(hi3.hashkit.R.string.language_settings_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-                hi3.hashkit.ui.language.LanguagePicker()
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.set_theme), style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        hi3.hashkit.ui.theme.ThemeMode.SYSTEM to stringResource(R.string.set_theme_system),
-                        hi3.hashkit.ui.theme.ThemeMode.DARK to stringResource(R.string.set_theme_dark),
-                        hi3.hashkit.ui.theme.ThemeMode.LIGHT to stringResource(R.string.set_theme_light),
-                    ).forEach { (mode, label) ->
-                        androidx.compose.material3.FilterChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { viewModel.setThemeMode(mode) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.set_ui_theme), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(R.string.set_ui_theme_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-                ThemeColorRow(
-                    selected = settings.themeColor,
-                    onSelect = { viewModel.setThemeColor(it) },
-                )
-                ToggleRow(
-                    stringResource(R.string.set_profit_card_title),
-                    stringResource(R.string.set_profit_card_subtitle),
-                    settings.showProfitCard,
-                ) { viewModel.setShowProfitCard(it) }
-                ToggleRow(
-                    stringResource(R.string.set_solo_card_title),
-                    stringResource(R.string.set_solo_card_subtitle),
-                    settings.showSoloCard,
-                ) { viewModel.setShowSoloCard(it) }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.set_card_order_title), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(R.string.set_card_order_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-                val cardOrder = hi3.hashkit.ui.dashboard.DashboardCard.orderFrom(settings.dashboardCardOrder)
-                cardOrder.forEachIndexed { i, card ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            "${i + 1}.  ${stringResource(card.labelRes)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        androidx.compose.material3.TextButton(
-                            enabled = i > 0,
-                            onClick = {
-                                val next = cardOrder.toMutableList().apply { add(i - 1, removeAt(i)) }
-                                viewModel.setDashboardCardOrder(
-                                    hi3.hashkit.ui.dashboard.DashboardCard.toCsv(next)
-                                )
-                            },
-                        ) { Text("↑") }
-                        androidx.compose.material3.TextButton(
-                            enabled = i < cardOrder.size - 1,
-                            onClick = {
-                                val next = cardOrder.toMutableList().apply { add(i + 1, removeAt(i)) }
-                                viewModel.setDashboardCardOrder(
-                                    hi3.hashkit.ui.dashboard.DashboardCard.toCsv(next)
-                                )
-                            },
-                        ) { Text("↓") }
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.set_inventory_tag_title), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(R.string.set_inventory_tag_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        hi3.hashkit.data.prefs.InventoryTagType.QR to stringResource(R.string.set_tag_qr),
-                        hi3.hashkit.data.prefs.InventoryTagType.NFC to stringResource(R.string.set_tag_nfc),
-                        hi3.hashkit.data.prefs.InventoryTagType.BOTH to stringResource(R.string.set_tag_both),
-                    ).forEach { (type, label) ->
-                        androidx.compose.material3.FilterChip(
-                            selected = settings.inventoryTagType == type,
-                            onClick = { viewModel.setInventoryTagType(type) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-                ToggleRow(
-                    stringResource(R.string.set_pause_on_exit_title),
-                    stringResource(R.string.set_pause_on_exit_subtitle),
-                    settings.confirmBeforeExit,
-                ) { viewModel.setConfirmBeforeExit(it) }
-            }
-
-            Section(stringResource(R.string.set_section_farms)) {
-                ActionRow(stringResource(R.string.set_manage_farms)) { onFarms() }
-                val farms by viewModel.farms.collectAsStateWithLifecycle()
-                if (farms.isNotEmpty()) {
-                    Text(stringResource(R.string.set_default_farm), style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            SettingsSearchField(query, onChange = { query = it })
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val sections = settingsSections(state.settings, viewModel, onFarms, onNetworkScan)
+                val visible = sections.filter { it.matches(query) }
+                if (visible.isEmpty()) {
                     Text(
-                        stringResource(R.string.set_default_farm_hint),
-                        style = MaterialTheme.typography.labelSmall,
+                        stringResource(R.string.set_search_no_match, query.trim()),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = HiBrand.textSecondary,
+                        modifier = Modifier.padding(8.dp),
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.FilterChip(
-                            selected = settings.pinnedFarmId <= 0 ||
-                                farms.none { it.id == settings.pinnedFarmId },
-                            onClick = { viewModel.setPinnedFarm(-1) },
-                            label = { Text(stringResource(R.string.set_all_farms)) },
+                }
+                var lastGroup = 0
+                visible.forEach { spec ->
+                    // Group headers only make sense for the full list, not for search results.
+                    if (query.isBlank() && spec.group != 0 && spec.group != lastGroup) {
+                        GroupHeader(stringResource(spec.group))
+                    }
+                    lastGroup = spec.group
+                    key(spec.title) {
+                        SectionCard(
+                            spec = spec,
+                            open = spec.pinned || query.isNotBlank() || spec.title in expanded,
+                            onToggle = {
+                                expanded =
+                                    if (spec.title in expanded) expanded - spec.title else expanded + spec.title
+                            },
                         )
-                        farms.forEach { farm ->
-                            androidx.compose.material3.FilterChip(
-                                selected = settings.pinnedFarmId == farm.id,
-                                onClick = { viewModel.setPinnedFarm(farm.id) },
-                                label = { Text(farm.name) },
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Every settings section, in display order: the app update pinned first, then the groups
+ * (alphabetical inside each, with DATA & EXPORTS second-to-last and DEMO last — user preference).
+ */
+@Suppress("LongMethod", "CyclomaticComplexMethod") // a declarative settings form: one block per section
+@Composable
+private fun settingsSections(
+    settings: hi3.hashkit.data.prefs.AppSettings,
+    viewModel: SettingsViewModel,
+    onFarms: () -> Unit,
+    onNetworkScan: () -> Unit,
+): List<SectionSpec> {
+    val notifPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* worker/notifier check the grant themselves */ }
+    return buildList {
+        if (viewModel.selfUpdateEnabled) {
+            this += SectionSpec(
+                group = 0,
+                title = stringResource(R.string.set_section_update),
+                keywords = words(R.string.set_update_check),
+                pinned = true,
+            ) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val status by viewModel.updateStatus.collectAsStateWithLifecycle()
+                Text(stringResource(R.string.set_update_installed, viewModel.currentVersion), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.set_update_desc),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HiBrand.textSecondary,
+                )
+                when (val s = status) {
+                    is SettingsViewModel.UpdateStatus.Downloading -> {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { s.progress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            stringResource(R.string.set_update_downloading, (s.progress * 100).toInt()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HiBrand.textSecondary,
+                        )
+                    }
+                    is SettingsViewModel.UpdateStatus.Installing -> {
+                        androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(
+                            if (s.confirming) {
+                                stringResource(R.string.set_update_confirm_hint)
+                            } else {
+                                stringResource(R.string.set_update_installing)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HiBrand.textSecondary,
+                        )
+                    }
+                    is SettingsViewModel.UpdateStatus.NeedsPermission -> {
+                        Text(
+                            stringResource(R.string.set_update_needs_permission),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HiBrand.accentAlt,
+                        )
+                        androidx.compose.material3.Button(onClick = {
+                            viewModel.downloadAndInstall { intent ->
+                                runCatching { ctx.startActivity(intent) }
+                            }
+                        }) { Text(stringResource(R.string.set_update_download_install, s.info.latestVersion)) }
+                    }
+                    is SettingsViewModel.UpdateStatus.Available -> {
+                        Text(
+                            stringResource(R.string.set_update_available, s.info.latestVersion) +
+                                if (s.info.sizeBytes > 0) " (${s.info.sizeBytes / 1_000_000} MB)" else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = HiBrand.accentAlt,
+                        )
+                        androidx.compose.material3.Button(onClick = {
+                            viewModel.downloadAndInstall { intent ->
+                                runCatching { ctx.startActivity(intent) }
+                            }
+                        }) { Text(stringResource(R.string.set_update_download_install, s.info.latestVersion)) }
+                    }
+                    else -> {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { viewModel.checkForUpdate() },
+                            enabled = s !is SettingsViewModel.UpdateStatus.Checking,
+                        ) {
+                            Text(
+                                if (s is SettingsViewModel.UpdateStatus.Checking) stringResource(R.string.set_update_checking)
+                                else stringResource(R.string.set_update_check)
                             )
+                        }
+                        when (s) {
+                            is SettingsViewModel.UpdateStatus.UpToDate ->
+                                Text(stringResource(R.string.set_update_up_to_date), style = MaterialTheme.typography.labelSmall, color = HiBrand.statusOnline)
+                            is SettingsViewModel.UpdateStatus.Error ->
+                                Text(s.message, style = MaterialTheme.typography.labelSmall, color = HiBrand.statusOffline)
+                            else -> {}
                         }
                     }
                 }
             }
+        }
 
-            Section("HASHKIT WIFI") {
-                val wifiFarms by viewModel.farms.collectAsStateWithLifecycle()
-                val apPassphrase by viewModel.hashkitApPassphrase.collectAsStateWithLifecycle()
-                HashkitWifiSection(
-                    passphrase = apPassphrase,
-                    farmSubnets = wifiFarms.map { it.subnetsCsv },
-                    onSavePassphrase = viewModel::setHashkitApPassphrase,
-                    onNetworkScan = onNetworkScan,
-                )
+        this += SectionSpec(
+            group = R.string.set_group_general,
+            title = stringResource(R.string.set_section_display),
+            keywords = words(R.string.language_title, R.string.set_theme, R.string.set_ui_theme,
+                R.string.set_profit_card_title, R.string.set_solo_card_title, R.string.set_card_order_title,
+                R.string.set_inventory_tag_title, R.string.set_pause_on_exit_title),
+        ) {
+            Text(
+                androidx.compose.ui.res.stringResource(hi3.hashkit.R.string.language_title),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                androidx.compose.ui.res.stringResource(hi3.hashkit.R.string.language_settings_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            hi3.hashkit.ui.language.LanguagePicker()
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.set_theme), style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    hi3.hashkit.ui.theme.ThemeMode.SYSTEM to stringResource(R.string.set_theme_system),
+                    hi3.hashkit.ui.theme.ThemeMode.DARK to stringResource(R.string.set_theme_dark),
+                    hi3.hashkit.ui.theme.ThemeMode.LIGHT to stringResource(R.string.set_theme_light),
+                ).forEach { (mode, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = settings.themeMode == mode,
+                        onClick = { viewModel.setThemeMode(mode) },
+                        label = { Text(label) },
+                    )
+                }
             }
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.set_ui_theme), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.set_ui_theme_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            ThemeColorRow(
+                selected = settings.themeColor,
+                onSelect = { viewModel.setThemeColor(it) },
+            )
+            ToggleRow(
+                stringResource(R.string.set_profit_card_title),
+                stringResource(R.string.set_profit_card_subtitle),
+                settings.showProfitCard,
+            ) { viewModel.setShowProfitCard(it) }
+            ToggleRow(
+                stringResource(R.string.set_solo_card_title),
+                stringResource(R.string.set_solo_card_subtitle),
+                settings.showSoloCard,
+            ) { viewModel.setShowSoloCard(it) }
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.set_card_order_title), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.set_card_order_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            val cardOrder = hi3.hashkit.ui.dashboard.DashboardCard.orderFrom(settings.dashboardCardOrder)
+            cardOrder.forEachIndexed { i, card ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "${i + 1}.  ${stringResource(card.labelRes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.TextButton(
+                        enabled = i > 0,
+                        onClick = {
+                            val next = cardOrder.toMutableList().apply { add(i - 1, removeAt(i)) }
+                            viewModel.setDashboardCardOrder(
+                                hi3.hashkit.ui.dashboard.DashboardCard.toCsv(next)
+                            )
+                        },
+                    ) { Text("↑") }
+                    androidx.compose.material3.TextButton(
+                        enabled = i < cardOrder.size - 1,
+                        onClick = {
+                            val next = cardOrder.toMutableList().apply { add(i + 1, removeAt(i)) }
+                            viewModel.setDashboardCardOrder(
+                                hi3.hashkit.ui.dashboard.DashboardCard.toCsv(next)
+                            )
+                        },
+                    ) { Text("↓") }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.set_inventory_tag_title), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.set_inventory_tag_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    hi3.hashkit.data.prefs.InventoryTagType.QR to stringResource(R.string.set_tag_qr),
+                    hi3.hashkit.data.prefs.InventoryTagType.NFC to stringResource(R.string.set_tag_nfc),
+                    hi3.hashkit.data.prefs.InventoryTagType.BOTH to stringResource(R.string.set_tag_both),
+                ).forEach { (type, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = settings.inventoryTagType == type,
+                        onClick = { viewModel.setInventoryTagType(type) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            ToggleRow(
+                stringResource(R.string.set_pause_on_exit_title),
+                stringResource(R.string.set_pause_on_exit_subtitle),
+                settings.confirmBeforeExit,
+            ) { viewModel.setConfirmBeforeExit(it) }
+        }
 
-            Section(stringResource(R.string.set_section_plugs)) {
+        this += SectionSpec(
+            group = R.string.set_group_general,
+            title = stringResource(R.string.set_section_security),
+            keywords = words(R.string.set_app_lock_title),
+            summary = onOff(settings.appLockEnabled),
+        ) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val canLock = remember {
+                androidx.biometric.BiometricManager.from(context).canAuthenticate(
+                    androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+            }
+            ToggleRow(
+                stringResource(R.string.set_app_lock_title),
+                if (canLock)
+                    stringResource(R.string.set_app_lock_subtitle_available)
+                else
+                    stringResource(R.string.set_app_lock_subtitle_unavailable),
+                settings.appLockEnabled && canLock,
+            ) { if (canLock) viewModel.setAppLockEnabled(it) }
+            Text(
+                stringResource(R.string.set_app_lock_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_general,
+            title = stringResource(R.string.set_section_units),
+            keywords = words(R.string.set_fahrenheit_title, R.string.set_electricity_rate, R.string.set_currency_code,
+                R.string.set_fetch_btc_title),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_fahrenheit_title),
+                stringResource(R.string.set_fahrenheit_subtitle),
+                settings.useFahrenheit,
+            ) {
+                viewModel.setUseFahrenheit(it)
+            }
+            NumberRow(stringResource(R.string.set_electricity_rate), settings.electricityRatePerKwh.toString()) {
+                it.toDoubleOrNull()?.let { v -> viewModel.setElectricityRate(v) }
+            }
+            NumberRow(stringResource(R.string.set_currency_code), settings.currencyCode) { viewModel.setCurrencyCode(it) }
+            NumberRow(
+                stringResource(R.string.set_btc_price, settings.currencyCode),
+                if (settings.btcPrice > 0) "%.0f".format(settings.btcPrice) else "",
+            ) { it.toDoubleOrNull()?.let { v -> viewModel.setBtcPrice(v) } }
+            ToggleRow(
+                stringResource(R.string.set_fetch_btc_title),
+                stringResource(R.string.set_fetch_btc_subtitle),
+                settings.btcPriceAutoFetch,
+            ) { viewModel.setBtcPriceAutoFetch(it) }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_fleet,
+            title = stringResource(R.string.set_section_discovery),
+            keywords = words(R.string.set_discovery_extra_subnets),
+        ) {
+            NumberRow(
+                stringResource(R.string.set_discovery_extra_subnets),
+                settings.extraSubnetsCsv,
+            ) { viewModel.setExtraSubnets(it) }
+            Text(
+                stringResource(R.string.set_discovery_subnets_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_fleet,
+            title = stringResource(R.string.set_section_farms),
+            keywords = words(R.string.set_manage_farms, R.string.set_default_farm),
+        ) {
+            ActionRow(stringResource(R.string.set_manage_farms)) { onFarms() }
+            val farms by viewModel.farms.collectAsStateWithLifecycle()
+            if (farms.isNotEmpty()) {
+                Text(stringResource(R.string.set_default_farm), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.set_kasa_hint),
+                    stringResource(R.string.set_default_farm_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = HiBrand.textSecondary,
                 )
-                var kasaEmail by remember(settings.kasaUsername) { mutableStateOf(settings.kasaUsername) }
-                OutlinedTextField(
-                    value = kasaEmail,
-                    onValueChange = { kasaEmail = it; viewModel.setKasaUsername(it) },
-                    label = { Text(stringResource(R.string.set_kasa_email)) },
-                    singleLine = true,
-                    // The plug hashes the e-mail byte for byte: keep the keyboard from capitalizing it.
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
-                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(
+                        selected = settings.pinnedFarmId <= 0 ||
+                            farms.none { it.id == settings.pinnedFarmId },
+                        onClick = { viewModel.setPinnedFarm(-1) },
+                        label = { Text(stringResource(R.string.set_all_farms)) },
+                    )
+                    farms.forEach { farm ->
+                        androidx.compose.material3.FilterChip(
+                            selected = settings.pinnedFarmId == farm.id,
+                            onClick = { viewModel.setPinnedFarm(farm.id) },
+                            label = { Text(farm.name) },
+                        )
+                    }
+                }
+            }
+        }
+
+        val honeypots = hi3.hashkit.discovery.HoneypotIgnoreList.parse(settings.honeypotIgnoreIps)
+        this += SectionSpec(
+            group = R.string.set_group_fleet,
+            title = stringResource(R.string.set_section_honeypot),
+            keywords = words(R.string.set_honeypot_label, R.string.set_honeypot_keywords),
+            summary = honeypots.ips.size.takeIf { it > 0 }?.toString(),
+        ) {
+            Text(
+                stringResource(R.string.set_honeypot_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            var ignoreText by remember { mutableStateOf(settings.honeypotIgnoreIps) }
+            OutlinedTextField(
+                value = ignoreText,
+                onValueChange = { ignoreText = it; viewModel.setHoneypotIgnoreIps(it) },
+                label = { Text(stringResource(R.string.set_honeypot_label)) },
+                placeholder = { Text("10.0.0.250, 10.0.0.251") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.set_honeypot_count, honeypots.ips.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            if (honeypots.invalid.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.set_honeypot_invalid, honeypots.invalid.joinToString(", ")),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HiBrand.statusDegraded,
                 )
-                var kasaPw by remember { mutableStateOf("") }
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_fleet,
+            title = stringResource(R.string.set_section_monitoring),
+            keywords = words(R.string.set_bg_monitoring_title, R.string.set_refresh_interval, R.string.set_keep_history,
+                R.string.set_fw_check_title, R.string.set_auto_recover_title, R.string.set_safety_title),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_bg_monitoring_title),
+                stringResource(R.string.set_bg_monitoring_subtitle),
+                settings.backgroundMonitoringEnabled,
+            ) { enabled ->
+                viewModel.setBackgroundMonitoring(enabled)
+                if (enabled && Build.VERSION.SDK_INT >= 33) {
+                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            val farms by viewModel.farms.collectAsStateWithLifecycle()
+            IntervalRow(
+                label = if (farms.isEmpty()) stringResource(R.string.set_refresh_interval)
+                else stringResource(R.string.set_default_refresh_interval),
+                currentMs = settings.pollIntervalMs,
+            ) { viewModel.setDefaultRefreshIntervalMs(it) }
+            if (farms.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.set_farm_refresh_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HiBrand.textSecondary,
+                )
+                farms.forEach { farm ->
+                    IntervalRow(
+                        label = "· ${farm.name}",
+                        currentMs = farm.refreshIntervalMs,
+                    ) { viewModel.setFarmRefreshIntervalMs(farm.id, it) }
+                }
+            }
+            NumberRow(stringResource(R.string.set_keep_history), settings.retentionDays.toString()) {
+                it.toIntOrNull()?.let { d -> viewModel.setRetentionDays(d) }
+            }
+            ToggleRow(
+                stringResource(R.string.set_fw_check_title),
+                stringResource(R.string.set_fw_check_subtitle),
+                settings.firmwareUpdateCheck,
+            ) { viewModel.setFirmwareUpdateCheck(it) }
+            ToggleRow(
+                stringResource(R.string.set_auto_recover_title),
+                stringResource(R.string.set_auto_recover_subtitle),
+                settings.autoRecoverEnabled,
+            ) { viewModel.setAutoRecoverEnabled(it) }
+            if (settings.autoRecoverEnabled) {
+                NumberRow(stringResource(R.string.set_auto_recover_after), settings.autoRecoverAfterMin.toString()) {
+                    it.toLongOrNull()?.let { v -> viewModel.setAutoRecoverAfterMin(v) }
+                }
+            }
+            ToggleRow(
+                stringResource(R.string.set_safety_title),
+                stringResource(R.string.set_safety_subtitle),
+                settings.safetyServiceEnabled,
+            ) { enabled ->
+                viewModel.setSafetyService(enabled)
+                if (enabled && Build.VERSION.SDK_INT >= 33) {
+                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_fleet,
+            title = stringResource(R.string.set_section_solo),
+            keywords = words(R.string.set_network_difficulty, R.string.set_fetch_difficulty_title),
+        ) {
+            NumberRow(
+                stringResource(R.string.set_network_difficulty),
+                if (settings.networkDifficulty > 0) "%.0f".format(settings.networkDifficulty) else "",
+            ) { it.toDoubleOrNull()?.let { v -> viewModel.setNetworkDifficulty(v) } }
+            ToggleRow(
+                stringResource(R.string.set_fetch_difficulty_title),
+                stringResource(R.string.set_fetch_difficulty_subtitle),
+                settings.difficultyAutoFetch,
+            ) { viewModel.setDifficultyAutoFetch(it) }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_alerts,
+            title = stringResource(R.string.set_section_alerts),
+            keywords = words(R.string.set_alerts_title, R.string.set_alert_hashrate_below, R.string.set_alert_chip_temp,
+                R.string.set_alert_vr_temp, R.string.set_alert_reject_rate, R.string.set_alert_cooldown),
+            summary = onOff(settings.alertsEnabled),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_alerts_title),
+                stringResource(R.string.set_alerts_subtitle),
+                settings.alertsEnabled,
+            ) { enabled ->
+                viewModel.setAlertsEnabled(enabled)
+                if (enabled && Build.VERSION.SDK_INT >= 33) {
+                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            NumberRow(stringResource(R.string.set_alert_hashrate_below), settings.alertThresholds.hashrateBelowPercent.toInt().toString()) {
+                it.toDoubleOrNull()?.let { v -> viewModel.setHashrateBelowPercent(v) }
+            }
+            NumberRow(stringResource(R.string.set_alert_chip_temp), settings.alertThresholds.chipTempC.toInt().toString()) {
+                it.toDoubleOrNull()?.let { v -> viewModel.setChipTempThreshold(v) }
+            }
+            NumberRow(stringResource(R.string.set_alert_vr_temp), settings.alertThresholds.vrTempC.toInt().toString()) {
+                it.toDoubleOrNull()?.let { v -> viewModel.setVrTempThreshold(v) }
+            }
+            NumberRow(stringResource(R.string.set_alert_reject_rate), settings.alertThresholds.rejectRatePercent.toString()) {
+                it.toDoubleOrNull()?.let { v -> viewModel.setRejectRateThreshold(v) }
+            }
+            NumberRow(stringResource(R.string.set_alert_cooldown), (settings.alertThresholds.cooldownMs / 60000).toString()) {
+                it.toLongOrNull()?.let { v -> viewModel.setCooldownMinutes(v) }
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_alerts,
+            title = stringResource(R.string.set_section_push),
+            keywords = words(R.string.set_push_service),
+            summary = stringResource(settings.webhookType.labelRes),
+        ) {
+            Text(
+                stringResource(R.string.set_push_intro),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            WebhookTypeRow(current = settings.webhookType, onSelect = { viewModel.setWebhookType(it) })
+            when (settings.webhookType) {
+                hi3.hashkit.data.alerts.WebhookType.NONE -> Unit
+                hi3.hashkit.data.alerts.WebhookType.NTFY ->
+                    NumberRow(stringResource(R.string.set_push_ntfy_url), settings.webhookUrl) { viewModel.setWebhookUrl(it) }
+                hi3.hashkit.data.alerts.WebhookType.GOTIFY -> {
+                    NumberRow(stringResource(R.string.set_push_gotify_url), settings.webhookUrl) { viewModel.setWebhookUrl(it) }
+                    SecretRow(stringResource(R.string.set_push_gotify_token), settings.webhookTokenConfigured) {
+                        viewModel.setWebhookToken(it)
+                    }
+                }
+                hi3.hashkit.data.alerts.WebhookType.TELEGRAM -> {
+                    SecretRow(stringResource(R.string.set_push_telegram_token), settings.webhookTokenConfigured) {
+                        viewModel.setWebhookToken(it)
+                    }
+                    NumberRow(stringResource(R.string.set_push_telegram_chat), settings.webhookTarget) { viewModel.setWebhookTarget(it) }
+                }
+                hi3.hashkit.data.alerts.WebhookType.GENERIC ->
+                    NumberRow(stringResource(R.string.set_push_generic_url), settings.webhookUrl) { viewModel.setWebhookUrl(it) }
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_alerts,
+            title = stringResource(R.string.set_section_quiet),
+            keywords = words(R.string.set_quiet_hours_title, R.string.set_digest_title),
+            summary = onOff(settings.quietHoursEnabled),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_quiet_hours_title),
+                stringResource(R.string.set_quiet_hours_subtitle),
+                settings.quietHoursEnabled,
+            ) { viewModel.setQuietHoursEnabled(it) }
+            if (settings.quietHoursEnabled) {
+                NumberRow(stringResource(R.string.set_quiet_from), minutesToHhMm(settings.quietStartMinute)) {
+                    hhMmToMinutes(it)?.let { m -> viewModel.setQuietStartMinute(m) }
+                }
+                NumberRow(stringResource(R.string.set_quiet_until), minutesToHhMm(settings.quietEndMinute)) {
+                    hhMmToMinutes(it)?.let { m -> viewModel.setQuietEndMinute(m) }
+                }
+            }
+            ToggleRow(
+                stringResource(R.string.set_digest_title),
+                stringResource(R.string.set_digest_subtitle),
+                settings.digestEnabled,
+            ) { viewModel.setDigestEnabled(it) }
+            if (settings.digestEnabled) {
+                NumberRow(stringResource(R.string.set_digest_time), settings.digestHour.toString()) {
+                    it.toIntOrNull()?.let { v -> viewModel.setDigestHour(v) }
+                }
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_integrations,
+            title = "HASHKIT WIFI",
+            keywords = emptyList(),
+        ) {
+            val wifiFarms by viewModel.farms.collectAsStateWithLifecycle()
+            val apPassphrase by viewModel.hashkitApPassphrase.collectAsStateWithLifecycle()
+            HashkitWifiSection(
+                passphrase = apPassphrase,
+                farmSubnets = wifiFarms.map { it.subnetsCsv },
+                onSavePassphrase = viewModel::setHashkitApPassphrase,
+                onNetworkScan = onNetworkScan,
+            )
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_integrations,
+            title = stringResource(R.string.set_section_mmp),
+            keywords = words(R.string.set_mmp_title),
+            summary = onOff(settings.mmpEnabled),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_mmp_title),
+                stringResource(R.string.set_mmp_subtitle),
+                settings.mmpEnabled,
+            ) { viewModel.setMmpEnabled(it) }
+            if (settings.mmpEnabled) {
+                NumberRow(stringResource(R.string.set_mmp_url), settings.mmpBaseUrl) { viewModel.setMmpBaseUrl(it) }
+                var keyInput by remember { mutableStateOf("") }
                 OutlinedTextField(
-                    value = kasaPw,
-                    onValueChange = { kasaPw = it },
+                    value = keyInput,
+                    onValueChange = { keyInput = it },
                     label = {
                         Text(
-                            if (settings.kasaPasswordConfigured) stringResource(R.string.set_kasa_password_saved)
-                            else stringResource(R.string.set_kasa_password_hint),
+                            if (settings.mmpKeyConfigured) stringResource(R.string.set_mmp_key_saved)
+                            else stringResource(R.string.set_mmp_key_hint),
                         )
                     },
                     singleLine = true,
@@ -348,37 +707,47 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 androidx.compose.material3.TextButton(onClick = {
-                    viewModel.setKasaPassword(kasaPw)
-                    kasaPw = ""
+                    viewModel.setMmpApiKey(keyInput)
+                    keyInput = ""
                 }) {
                     Text(
-                        if (settings.kasaPasswordConfigured) stringResource(R.string.set_kasa_replace_password)
-                        else stringResource(R.string.set_kasa_save_password)
+                        if (settings.mmpKeyConfigured) stringResource(R.string.set_mmp_replace_key)
+                        else stringResource(R.string.set_mmp_save_key)
                     )
                 }
-                Text(
-                    stringResource(R.string.set_kasa_disclosure),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
             }
+            Text(
+                stringResource(R.string.set_mmp_disclosure),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+        }
 
-            Section(stringResource(R.string.set_section_mmp)) {
+        if (settings.advancedUnlocked) {
+            this += SectionSpec(
+                group = R.string.set_group_integrations,
+                title = stringResource(R.string.set_section_web_server),
+                keywords = words(R.string.set_web_server_title, R.string.set_web_server_port),
+                summary = onOff(settings.prometheusEnabled),
+            ) {
                 ToggleRow(
-                    stringResource(R.string.set_mmp_title),
-                    stringResource(R.string.set_mmp_subtitle),
-                    settings.mmpEnabled,
-                ) { viewModel.setMmpEnabled(it) }
-                if (settings.mmpEnabled) {
-                    NumberRow(stringResource(R.string.set_mmp_url), settings.mmpBaseUrl) { viewModel.setMmpBaseUrl(it) }
-                    var keyInput by remember { mutableStateOf("") }
+                    stringResource(R.string.set_web_server_title),
+                    stringResource(R.string.set_web_server_subtitle),
+                    settings.prometheusEnabled,
+                ) { viewModel.setPrometheusEnabled(it) }
+                if (settings.prometheusEnabled) {
+                    NumberRow(stringResource(R.string.set_web_server_port), settings.prometheusPort.toString()) {
+                        it.toIntOrNull()?.let { v -> viewModel.setPrometheusPort(v) }
+                    }
+                    // Write-only: the token is Keystore-encrypted and never read back into the UI.
+                    var scrapeToken by remember { mutableStateOf("") }
                     OutlinedTextField(
-                        value = keyInput,
-                        onValueChange = { keyInput = it },
+                        value = scrapeToken,
+                        onValueChange = { scrapeToken = it },
                         label = {
                             Text(
-                                if (settings.mmpKeyConfigured) stringResource(R.string.set_mmp_key_saved)
-                                else stringResource(R.string.set_mmp_key_hint),
+                                if (settings.prometheusTokenConfigured) stringResource(R.string.set_web_server_token_saved)
+                                else stringResource(R.string.set_web_server_token),
                             )
                         },
                         singleLine = true,
@@ -386,564 +755,360 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     androidx.compose.material3.TextButton(onClick = {
-                        viewModel.setMmpApiKey(keyInput)
-                        keyInput = ""
+                        viewModel.setPrometheusToken(scrapeToken)
+                        scrapeToken = ""
                     }) {
                         Text(
-                            if (settings.mmpKeyConfigured) stringResource(R.string.set_mmp_replace_key)
-                            else stringResource(R.string.set_mmp_save_key)
+                            if (settings.prometheusTokenConfigured) stringResource(R.string.set_web_server_token_replace)
+                            else stringResource(R.string.set_web_server_token_save)
                         )
                     }
+                    Text(
+                        stringResource(R.string.set_web_server_hint, settings.prometheusPort),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HiBrand.textSecondary,
+                    )
+                    Text(
+                        stringResource(R.string.set_web_server_token_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HiBrand.textSecondary,
+                    )
                 }
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_integrations,
+            title = stringResource(R.string.set_section_mqtt),
+            keywords = words(R.string.set_mqtt_title, R.string.set_mqtt_host, R.string.set_mqtt_ha_title),
+            summary = onOff(settings.mqttEnabled),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_mqtt_title),
+                stringResource(R.string.set_mqtt_subtitle),
+                settings.mqttEnabled,
+            ) { viewModel.setMqttEnabled(it) }
+            if (settings.mqttEnabled) {
+                NumberRow(stringResource(R.string.set_mqtt_host), settings.mqttHost) { viewModel.setMqttHost(it) }
+                NumberRow(stringResource(R.string.set_mqtt_port), settings.mqttPort.toString()) {
+                    it.toIntOrNull()?.let { v -> viewModel.setMqttPort(v) }
+                }
+                NumberRow(stringResource(R.string.set_mqtt_topic), settings.mqttBaseTopic) { viewModel.setMqttBaseTopic(it) }
+                NumberRow(stringResource(R.string.set_mqtt_username), settings.mqttUsername) { viewModel.setMqttUsername(it) }
+                var mqttPass by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    value = mqttPass,
+                    onValueChange = { mqttPass = it },
+                    label = {
+                        Text(
+                            if (settings.mqttPasswordConfigured) stringResource(R.string.set_mqtt_password_saved)
+                            else stringResource(R.string.set_mqtt_password_optional),
+                        )
+                    },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.TextButton(onClick = {
+                    viewModel.setMqttPassword(mqttPass)
+                    mqttPass = ""
+                }) {
+                    Text(
+                        if (settings.mqttPasswordConfigured) stringResource(R.string.set_mqtt_replace_password)
+                        else stringResource(R.string.set_mqtt_save_password)
+                    )
+                }
+                ToggleRow(
+                    stringResource(R.string.set_mqtt_ha_title),
+                    stringResource(R.string.set_mqtt_ha_subtitle),
+                    settings.mqttHomeAssistantDiscovery,
+                ) { viewModel.setMqttHaDiscovery(it) }
                 Text(
-                    stringResource(R.string.set_mmp_disclosure),
+                    stringResource(R.string.set_mqtt_disclosure),
                     style = MaterialTheme.typography.labelSmall,
                     color = HiBrand.textSecondary,
                 )
             }
+        }
 
-            if (settings.advancedUnlocked) {
-                Section(stringResource(R.string.set_section_web_server)) {
-                    ToggleRow(
-                        stringResource(R.string.set_web_server_title),
-                        stringResource(R.string.set_web_server_subtitle),
-                        settings.prometheusEnabled,
-                    ) { viewModel.setPrometheusEnabled(it) }
-                    if (settings.prometheusEnabled) {
-                        NumberRow(stringResource(R.string.set_web_server_port), settings.prometheusPort.toString()) {
-                            it.toIntOrNull()?.let { v -> viewModel.setPrometheusPort(v) }
-                        }
-                        // Write-only: the token is Keystore-encrypted and never read back into the UI.
-                        var scrapeToken by remember { mutableStateOf("") }
-                        OutlinedTextField(
-                            value = scrapeToken,
-                            onValueChange = { scrapeToken = it },
-                            label = {
-                                Text(
-                                    if (settings.prometheusTokenConfigured) stringResource(R.string.set_web_server_token_saved)
-                                    else stringResource(R.string.set_web_server_token),
-                                )
-                            },
-                            singleLine = true,
-                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        androidx.compose.material3.TextButton(onClick = {
-                            viewModel.setPrometheusToken(scrapeToken)
-                            scrapeToken = ""
-                        }) {
-                            Text(
-                                if (settings.prometheusTokenConfigured) stringResource(R.string.set_web_server_token_replace)
-                                else stringResource(R.string.set_web_server_token_save)
-                            )
-                        }
-                        Text(
-                            stringResource(R.string.set_web_server_hint, settings.prometheusPort),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HiBrand.textSecondary,
-                        )
-                        Text(
-                            stringResource(R.string.set_web_server_token_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HiBrand.textSecondary,
-                        )
-                    }
-                }
-            }
-
-            Section(stringResource(R.string.set_section_monitoring)) {
-                ToggleRow(
-                    stringResource(R.string.set_bg_monitoring_title),
-                    stringResource(R.string.set_bg_monitoring_subtitle),
-                    settings.backgroundMonitoringEnabled,
-                ) { enabled ->
-                    viewModel.setBackgroundMonitoring(enabled)
-                    if (enabled && Build.VERSION.SDK_INT >= 33) {
-                        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-                val farms by viewModel.farms.collectAsStateWithLifecycle()
-                IntervalRow(
-                    label = if (farms.isEmpty()) stringResource(R.string.set_refresh_interval)
-                    else stringResource(R.string.set_default_refresh_interval),
-                    currentMs = settings.pollIntervalMs,
-                ) { viewModel.setDefaultRefreshIntervalMs(it) }
-                if (farms.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.set_farm_refresh_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HiBrand.textSecondary,
-                    )
-                    farms.forEach { farm ->
-                        IntervalRow(
-                            label = "· ${farm.name}",
-                            currentMs = farm.refreshIntervalMs,
-                        ) { viewModel.setFarmRefreshIntervalMs(farm.id, it) }
-                    }
-                }
-                NumberRow(stringResource(R.string.set_keep_history), settings.retentionDays.toString()) {
-                    it.toIntOrNull()?.let { d -> viewModel.setRetentionDays(d) }
-                }
-                ToggleRow(
-                    stringResource(R.string.set_fw_check_title),
-                    stringResource(R.string.set_fw_check_subtitle),
-                    settings.firmwareUpdateCheck,
-                ) { viewModel.setFirmwareUpdateCheck(it) }
-                ToggleRow(
-                    stringResource(R.string.set_auto_recover_title),
-                    stringResource(R.string.set_auto_recover_subtitle),
-                    settings.autoRecoverEnabled,
-                ) { viewModel.setAutoRecoverEnabled(it) }
-                if (settings.autoRecoverEnabled) {
-                    NumberRow(stringResource(R.string.set_auto_recover_after), settings.autoRecoverAfterMin.toString()) {
-                        it.toLongOrNull()?.let { v -> viewModel.setAutoRecoverAfterMin(v) }
-                    }
-                }
-                ToggleRow(
-                    stringResource(R.string.set_safety_title),
-                    stringResource(R.string.set_safety_subtitle),
-                    settings.safetyServiceEnabled,
-                ) { enabled ->
-                    viewModel.setSafetyService(enabled)
-                    if (enabled && Build.VERSION.SDK_INT >= 33) {
-                        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-            }
-
-            Section(stringResource(R.string.set_section_mqtt)) {
-                ToggleRow(
-                    stringResource(R.string.set_mqtt_title),
-                    stringResource(R.string.set_mqtt_subtitle),
-                    settings.mqttEnabled,
-                ) { viewModel.setMqttEnabled(it) }
-                if (settings.mqttEnabled) {
-                    NumberRow(stringResource(R.string.set_mqtt_host), settings.mqttHost) { viewModel.setMqttHost(it) }
-                    NumberRow(stringResource(R.string.set_mqtt_port), settings.mqttPort.toString()) {
-                        it.toIntOrNull()?.let { v -> viewModel.setMqttPort(v) }
-                    }
-                    NumberRow(stringResource(R.string.set_mqtt_topic), settings.mqttBaseTopic) { viewModel.setMqttBaseTopic(it) }
-                    NumberRow(stringResource(R.string.set_mqtt_username), settings.mqttUsername) { viewModel.setMqttUsername(it) }
-                    var mqttPass by remember { mutableStateOf("") }
-                    OutlinedTextField(
-                        value = mqttPass,
-                        onValueChange = { mqttPass = it },
-                        label = {
-                            Text(
-                                if (settings.mqttPasswordConfigured) stringResource(R.string.set_mqtt_password_saved)
-                                else stringResource(R.string.set_mqtt_password_optional),
-                            )
-                        },
-                        singleLine = true,
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    androidx.compose.material3.TextButton(onClick = {
-                        viewModel.setMqttPassword(mqttPass)
-                        mqttPass = ""
-                    }) {
-                        Text(
-                            if (settings.mqttPasswordConfigured) stringResource(R.string.set_mqtt_replace_password)
-                            else stringResource(R.string.set_mqtt_save_password)
-                        )
-                    }
-                    ToggleRow(
-                        stringResource(R.string.set_mqtt_ha_title),
-                        stringResource(R.string.set_mqtt_ha_subtitle),
-                        settings.mqttHomeAssistantDiscovery,
-                    ) { viewModel.setMqttHaDiscovery(it) }
-                    Text(
-                        stringResource(R.string.set_mqtt_disclosure),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HiBrand.textSecondary,
-                    )
-                }
-            }
-
-            Section(stringResource(R.string.set_section_pool)) {
-                ToggleRow(
-                    stringResource(R.string.set_pool_stats_title),
-                    stringResource(R.string.set_pool_stats_subtitle),
-                    settings.hi3PoolEnabled,
-                ) { viewModel.setHi3PoolEnabled(it) }
-                if (settings.hi3PoolEnabled) {
-                    PoolTypeRow(current = settings.poolType, onSelect = { viewModel.setPoolType(it) })
-                    if (settings.poolType.comingSoon) {
-                        Text(
-                            stringResource(
-                                R.string.set_pool_coming_soon,
-                                settings.poolType.displayName.removeSuffix(" (coming soon)"),
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HiBrand.statusDegraded,
-                        )
-                    } else {
-                        if (settings.poolType.baseUrlEditable) {
-                            NumberRow(stringResource(R.string.set_pool_url), settings.hi3PoolBaseUrl) { viewModel.setHi3PoolBaseUrl(it) }
-                        }
-                        PayoutAddressRow(
-                            label = settings.poolType.identifierLabel,
-                            value = settings.hi3PoolPayoutAddress,
-                            onChange = { viewModel.setHi3PoolPayoutAddress(it) },
-                        )
-                        SecretRow(
-                            if (settings.poolType.usesToken) stringResource(R.string.set_pool_access_token)
-                            else stringResource(R.string.set_pool_api_token),
-                            configured = settings.poolApiTokenConfigured,
-                        ) { viewModel.setPoolApiToken(it) }
-                    }
-                }
-                if (!settings.poolType.comingSoon) {
+        this += SectionSpec(
+            group = R.string.set_group_integrations,
+            title = stringResource(R.string.set_section_pool),
+            keywords = words(R.string.set_pool_stats_title, R.string.set_pool_label),
+            summary = onOff(settings.hi3PoolEnabled),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_pool_stats_title),
+                stringResource(R.string.set_pool_stats_subtitle),
+                settings.hi3PoolEnabled,
+            ) { viewModel.setHi3PoolEnabled(it) }
+            if (settings.hi3PoolEnabled) {
+                PoolTypeRow(current = settings.poolType, onSelect = { viewModel.setPoolType(it) })
+                if (settings.poolType.comingSoon) {
                     Text(
                         stringResource(
-                            R.string.set_pool_disclosure,
-                            settings.poolType.identifierLabel.lowercase(),
-                            settings.poolType.displayName,
+                            R.string.set_pool_coming_soon,
+                            settings.poolType.displayName.removeSuffix(" (coming soon)"),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HiBrand.statusDegraded,
+                    )
+                } else {
+                    if (settings.poolType.baseUrlEditable) {
+                        NumberRow(stringResource(R.string.set_pool_url), settings.hi3PoolBaseUrl) { viewModel.setHi3PoolBaseUrl(it) }
+                    }
+                    PayoutAddressRow(
+                        label = settings.poolType.identifierLabel,
+                        value = settings.hi3PoolPayoutAddress,
+                        onChange = { viewModel.setHi3PoolPayoutAddress(it) },
+                    )
+                    SecretRow(
+                        if (settings.poolType.usesToken) stringResource(R.string.set_pool_access_token)
+                        else stringResource(R.string.set_pool_api_token),
+                        configured = settings.poolApiTokenConfigured,
+                    ) { viewModel.setPoolApiToken(it) }
+                }
+            }
+            if (!settings.poolType.comingSoon) {
+                Text(
+                    stringResource(
+                        R.string.set_pool_disclosure,
+                        settings.poolType.identifierLabel.lowercase(),
+                        settings.poolType.displayName,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HiBrand.textSecondary,
+                )
+            }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_integrations,
+            title = stringResource(R.string.set_section_plugs),
+            keywords = words(R.string.set_kasa_email),
+        ) {
+            Text(
+                stringResource(R.string.set_kasa_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+            var kasaEmail by remember(settings.kasaUsername) { mutableStateOf(settings.kasaUsername) }
+            OutlinedTextField(
+                value = kasaEmail,
+                onValueChange = { kasaEmail = it; viewModel.setKasaUsername(it) },
+                label = { Text(stringResource(R.string.set_kasa_email)) },
+                singleLine = true,
+                // The plug hashes the e-mail byte for byte: keep the keyboard from capitalizing it.
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            var kasaPw by remember { mutableStateOf("") }
+            OutlinedTextField(
+                value = kasaPw,
+                onValueChange = { kasaPw = it },
+                label = {
+                    Text(
+                        if (settings.kasaPasswordConfigured) stringResource(R.string.set_kasa_password_saved)
+                        else stringResource(R.string.set_kasa_password_hint),
+                    )
+                },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            androidx.compose.material3.TextButton(onClick = {
+                viewModel.setKasaPassword(kasaPw)
+                kasaPw = ""
+            }) {
+                Text(
+                    if (settings.kasaPasswordConfigured) stringResource(R.string.set_kasa_replace_password)
+                    else stringResource(R.string.set_kasa_save_password)
+                )
+            }
+            Text(
+                stringResource(R.string.set_kasa_disclosure),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_app,
+            title = stringResource(R.string.set_section_advanced),
+            keywords = words(R.string.set_advanced_unlock_code),
+        ) {
+            val unlocked = settings.advancedUnlocked
+            Text(
+                if (unlocked)
+                    stringResource(R.string.set_advanced_unlocked_desc)
+                else
+                    stringResource(R.string.set_advanced_locked_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = HiBrand.textSecondary,
+            )
+            var codeInput by remember { mutableStateOf(settings.advancedUnlockCode) }
+            OutlinedTextField(
+                value = codeInput,
+                onValueChange = { codeInput = it },
+                label = {
+                    Text(
+                        if (unlocked) stringResource(R.string.set_advanced_unlock_code_optional)
+                        else stringResource(R.string.set_advanced_unlock_code)
+                    )
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            androidx.compose.material3.TextButton(onClick = {
+                viewModel.setAdvancedUnlockCode(codeInput)
+            }) { Text(stringResource(R.string.set_advanced_apply_code)) }
+        }
+
+        this += SectionSpec(
+            group = R.string.set_group_app,
+            title = stringResource(R.string.set_section_data),
+            keywords = words(R.string.set_export_report_7d, R.string.set_export_csv_7d, R.string.set_export_full_backup,
+                R.string.set_restore_backup, R.string.set_export_diagnostics, R.string.set_auto_backup_off),
+        ) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val restoreMessage by viewModel.restoreMessage.collectAsStateWithLifecycle()
+            val pendingEnc by viewModel.pendingEncryptedRestore.collectAsStateWithLifecycle()
+            var backupPassPrompt by remember { mutableStateOf(false) }
+            val restorePicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri -> uri?.let { viewModel.restoreFrom(it) } }
+
+            fun share(intent: android.content.Intent, title: String) =
+                context.launchChooser(intent, title)
+            ActionRow(stringResource(R.string.set_export_report_7d)) {
+                viewModel.exportOpsReport(REPORT_WEEK_DAYS) { share(it, context.getString(R.string.set_share_fleet_report)) }
+            }
+            ActionRow(stringResource(R.string.set_export_report_30d)) {
+                viewModel.exportOpsReport(REPORT_MONTH_DAYS) { share(it, context.getString(R.string.set_share_fleet_report)) }
+            }
+            ActionRow(stringResource(R.string.set_export_csv_7d)) {
+                viewModel.exportFleetCsv { share(it, context.getString(R.string.set_share_export_csv)) }
+            }
+            ActionRow(stringResource(R.string.set_export_full_backup)) { backupPassPrompt = true }
+            ActionRow(stringResource(R.string.set_restore_backup)) {
+                restorePicker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*"))
+            }
+            val backupFolderPicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocumentTree()
+            ) { uri ->
+                if (uri != null) {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                    viewModel.setAutoBackupFolder(uri.toString())
+                }
+            }
+            ActionRow(
+                if (settings.autoBackupFolderUri.isBlank()) stringResource(R.string.set_auto_backup_off)
+                else stringResource(R.string.set_auto_backup_on)
+            ) { backupFolderPicker.launch(null) }
+            if (settings.autoBackupFolderUri.isNotBlank()) {
+                if (settings.autoBackupLastMs > 0) {
+                    Text(
+                        stringResource(
+                            R.string.set_last_auto_backup,
+                            java.text.DateFormat.getDateTimeInstance(
+                                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT,
+                            ).format(java.util.Date(settings.autoBackupLastMs)),
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = HiBrand.textSecondary,
                     )
                 }
+                ActionRow(stringResource(R.string.set_auto_backup_turn_off)) { viewModel.setAutoBackupFolder("") }
             }
-
-            Section(stringResource(R.string.set_section_push)) {
-                Text(
-                    stringResource(R.string.set_push_intro),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-                WebhookTypeRow(current = settings.webhookType, onSelect = { viewModel.setWebhookType(it) })
-                when (settings.webhookType) {
-                    hi3.hashkit.data.alerts.WebhookType.NONE -> Unit
-                    hi3.hashkit.data.alerts.WebhookType.NTFY ->
-                        NumberRow(stringResource(R.string.set_push_ntfy_url), settings.webhookUrl) { viewModel.setWebhookUrl(it) }
-                    hi3.hashkit.data.alerts.WebhookType.GOTIFY -> {
-                        NumberRow(stringResource(R.string.set_push_gotify_url), settings.webhookUrl) { viewModel.setWebhookUrl(it) }
-                        SecretRow(stringResource(R.string.set_push_gotify_token), settings.webhookTokenConfigured) {
-                            viewModel.setWebhookToken(it)
-                        }
-                    }
-                    hi3.hashkit.data.alerts.WebhookType.TELEGRAM -> {
-                        SecretRow(stringResource(R.string.set_push_telegram_token), settings.webhookTokenConfigured) {
-                            viewModel.setWebhookToken(it)
-                        }
-                        NumberRow(stringResource(R.string.set_push_telegram_chat), settings.webhookTarget) { viewModel.setWebhookTarget(it) }
-                    }
-                    hi3.hashkit.data.alerts.WebhookType.GENERIC ->
-                        NumberRow(stringResource(R.string.set_push_generic_url), settings.webhookUrl) { viewModel.setWebhookUrl(it) }
-                }
+            ActionRow(stringResource(R.string.set_export_diagnostics)) {
+                viewModel.exportDiagnostics(includeAddresses = false) { share(it, context.getString(R.string.set_share_export_diagnostics)) }
             }
-
-            Section(stringResource(R.string.set_section_quiet)) {
-                ToggleRow(
-                    stringResource(R.string.set_quiet_hours_title),
-                    stringResource(R.string.set_quiet_hours_subtitle),
-                    settings.quietHoursEnabled,
-                ) { viewModel.setQuietHoursEnabled(it) }
-                if (settings.quietHoursEnabled) {
-                    NumberRow(stringResource(R.string.set_quiet_from), minutesToHhMm(settings.quietStartMinute)) {
-                        hhMmToMinutes(it)?.let { m -> viewModel.setQuietStartMinute(m) }
-                    }
-                    NumberRow(stringResource(R.string.set_quiet_until), minutesToHhMm(settings.quietEndMinute)) {
-                        hhMmToMinutes(it)?.let { m -> viewModel.setQuietEndMinute(m) }
-                    }
-                }
-                ToggleRow(
-                    stringResource(R.string.set_digest_title),
-                    stringResource(R.string.set_digest_subtitle),
-                    settings.digestEnabled,
-                ) { viewModel.setDigestEnabled(it) }
-                if (settings.digestEnabled) {
-                    NumberRow(stringResource(R.string.set_digest_time), settings.digestHour.toString()) {
-                        it.toIntOrNull()?.let { v -> viewModel.setDigestHour(v) }
-                    }
-                }
+            restoreMessage?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = HiBrand.accentAlt)
             }
+            Text(
+                stringResource(R.string.set_backup_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = HiBrand.textSecondary,
+            )
 
-            Section(stringResource(R.string.set_section_security)) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val canLock = remember {
-                    androidx.biometric.BiometricManager.from(context).canAuthenticate(
-                        androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                    ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
-                }
-                ToggleRow(
-                    stringResource(R.string.set_app_lock_title),
-                    if (canLock)
-                        stringResource(R.string.set_app_lock_subtitle_available)
-                    else
-                        stringResource(R.string.set_app_lock_subtitle_unavailable),
-                    settings.appLockEnabled && canLock,
-                ) { if (canLock) viewModel.setAppLockEnabled(it) }
-                Text(
-                    stringResource(R.string.set_app_lock_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-            }
-
-            Section(stringResource(R.string.set_section_solo)) {
-                NumberRow(
-                    stringResource(R.string.set_network_difficulty),
-                    if (settings.networkDifficulty > 0) "%.0f".format(settings.networkDifficulty) else "",
-                ) { it.toDoubleOrNull()?.let { v -> viewModel.setNetworkDifficulty(v) } }
-                ToggleRow(
-                    stringResource(R.string.set_fetch_difficulty_title),
-                    stringResource(R.string.set_fetch_difficulty_subtitle),
-                    settings.difficultyAutoFetch,
-                ) { viewModel.setDifficultyAutoFetch(it) }
-            }
-
-            Section(stringResource(R.string.set_section_units)) {
-                ToggleRow(
-                    stringResource(R.string.set_fahrenheit_title),
-                    stringResource(R.string.set_fahrenheit_subtitle),
-                    settings.useFahrenheit,
-                ) {
-                    viewModel.setUseFahrenheit(it)
-                }
-                NumberRow(stringResource(R.string.set_electricity_rate), settings.electricityRatePerKwh.toString()) {
-                    it.toDoubleOrNull()?.let { v -> viewModel.setElectricityRate(v) }
-                }
-                NumberRow(stringResource(R.string.set_currency_code), settings.currencyCode) { viewModel.setCurrencyCode(it) }
-                NumberRow(
-                    stringResource(R.string.set_btc_price, settings.currencyCode),
-                    if (settings.btcPrice > 0) "%.0f".format(settings.btcPrice) else "",
-                ) { it.toDoubleOrNull()?.let { v -> viewModel.setBtcPrice(v) } }
-                ToggleRow(
-                    stringResource(R.string.set_fetch_btc_title),
-                    stringResource(R.string.set_fetch_btc_subtitle),
-                    settings.btcPriceAutoFetch,
-                ) { viewModel.setBtcPriceAutoFetch(it) }
-            }
-
-            if (viewModel.selfUpdateEnabled) {
-                Section(stringResource(R.string.set_section_update)) {
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                    val status by viewModel.updateStatus.collectAsStateWithLifecycle()
-                    Text(stringResource(R.string.set_update_installed, viewModel.currentVersion), style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        stringResource(R.string.set_update_desc),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HiBrand.textSecondary,
-                    )
-                    when (val s = status) {
-                        is SettingsViewModel.UpdateStatus.Downloading -> {
-                            androidx.compose.material3.LinearProgressIndicator(
-                                progress = { s.progress },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+            if (backupPassPrompt) {
+                var pass by remember { mutableStateOf("") }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { backupPassPrompt = false },
+                    title = { Text(stringResource(R.string.set_backup_pass_title)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                stringResource(R.string.set_update_downloading, (s.progress * 100).toInt()),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = HiBrand.textSecondary,
+                                stringResource(R.string.set_backup_pass_body),
+                                style = MaterialTheme.typography.bodySmall,
                             )
-                        }
-                        is SettingsViewModel.UpdateStatus.Installing -> {
-                            androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            Text(
-                                if (s.confirming) {
-                                    stringResource(R.string.set_update_confirm_hint)
-                                } else {
-                                    stringResource(R.string.set_update_installing)
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = HiBrand.textSecondary,
-                            )
-                        }
-                        is SettingsViewModel.UpdateStatus.NeedsPermission -> {
-                            Text(
-                                stringResource(R.string.set_update_needs_permission),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = HiBrand.accentAlt,
-                            )
-                            androidx.compose.material3.Button(onClick = {
-                                viewModel.downloadAndInstall { intent ->
-                                    runCatching { ctx.startActivity(intent) }
-                                }
-                            }) { Text(stringResource(R.string.set_update_download_install, s.info.latestVersion)) }
-                        }
-                        is SettingsViewModel.UpdateStatus.Available -> {
-                            Text(
-                                stringResource(R.string.set_update_available, s.info.latestVersion) +
-                                    if (s.info.sizeBytes > 0) " (${s.info.sizeBytes / 1_000_000} MB)" else "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = HiBrand.accentAlt,
-                            )
-                            androidx.compose.material3.Button(onClick = {
-                                viewModel.downloadAndInstall { intent ->
-                                    runCatching { ctx.startActivity(intent) }
-                                }
-                            }) { Text(stringResource(R.string.set_update_download_install, s.info.latestVersion)) }
-                        }
-                        else -> {
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { viewModel.checkForUpdate() },
-                                enabled = s !is SettingsViewModel.UpdateStatus.Checking,
-                            ) {
-                                Text(
-                                    if (s is SettingsViewModel.UpdateStatus.Checking) stringResource(R.string.set_update_checking)
-                                    else stringResource(R.string.set_update_check)
-                                )
-                            }
-                            when (s) {
-                                is SettingsViewModel.UpdateStatus.UpToDate ->
-                                    Text(stringResource(R.string.set_update_up_to_date), style = MaterialTheme.typography.labelSmall, color = HiBrand.statusOnline)
-                                is SettingsViewModel.UpdateStatus.Error ->
-                                    Text(s.message, style = MaterialTheme.typography.labelSmall, color = HiBrand.statusOffline)
-                                else -> {}
-                            }
-                        }
-                    }
-                }
-            }
-
-            Section(stringResource(R.string.set_section_data)) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val restoreMessage by viewModel.restoreMessage.collectAsStateWithLifecycle()
-                val pendingEnc by viewModel.pendingEncryptedRestore.collectAsStateWithLifecycle()
-                var backupPassPrompt by remember { mutableStateOf(false) }
-                val restorePicker = rememberLauncherForActivityResult(
-                    ActivityResultContracts.OpenDocument()
-                ) { uri -> uri?.let { viewModel.restoreFrom(it) } }
-
-                fun share(intent: android.content.Intent, title: String) =
-                    context.launchChooser(intent, title)
-                ActionRow(stringResource(R.string.set_export_report_7d)) {
-                    viewModel.exportOpsReport(REPORT_WEEK_DAYS) { share(it, context.getString(R.string.set_share_fleet_report)) }
-                }
-                ActionRow(stringResource(R.string.set_export_report_30d)) {
-                    viewModel.exportOpsReport(REPORT_MONTH_DAYS) { share(it, context.getString(R.string.set_share_fleet_report)) }
-                }
-                ActionRow(stringResource(R.string.set_export_csv_7d)) {
-                    viewModel.exportFleetCsv { share(it, context.getString(R.string.set_share_export_csv)) }
-                }
-                ActionRow(stringResource(R.string.set_export_full_backup)) { backupPassPrompt = true }
-                ActionRow(stringResource(R.string.set_restore_backup)) {
-                    restorePicker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*"))
-                }
-                val backupFolderPicker = rememberLauncherForActivityResult(
-                    ActivityResultContracts.OpenDocumentTree()
-                ) { uri ->
-                    if (uri != null) {
-                        context.contentResolver.takePersistableUriPermission(
-                            uri,
-                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                        )
-                        viewModel.setAutoBackupFolder(uri.toString())
-                    }
-                }
-                ActionRow(
-                    if (settings.autoBackupFolderUri.isBlank()) stringResource(R.string.set_auto_backup_off)
-                    else stringResource(R.string.set_auto_backup_on)
-                ) { backupFolderPicker.launch(null) }
-                if (settings.autoBackupFolderUri.isNotBlank()) {
-                    if (settings.autoBackupLastMs > 0) {
-                        Text(
-                            stringResource(
-                                R.string.set_last_auto_backup,
-                                java.text.DateFormat.getDateTimeInstance(
-                                    java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT,
-                                ).format(java.util.Date(settings.autoBackupLastMs)),
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HiBrand.textSecondary,
-                        )
-                    }
-                    ActionRow(stringResource(R.string.set_auto_backup_turn_off)) { viewModel.setAutoBackupFolder("") }
-                }
-                ActionRow(stringResource(R.string.set_export_diagnostics)) {
-                    viewModel.exportDiagnostics(includeAddresses = false) { share(it, context.getString(R.string.set_share_export_diagnostics)) }
-                }
-                restoreMessage?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = HiBrand.accentAlt)
-                }
-                Text(
-                    stringResource(R.string.set_backup_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HiBrand.textSecondary,
-                )
-
-                if (backupPassPrompt) {
-                    var pass by remember { mutableStateOf("") }
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { backupPassPrompt = false },
-                        title = { Text(stringResource(R.string.set_backup_pass_title)) },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    stringResource(R.string.set_backup_pass_body),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                OutlinedTextField(
-                                    value = pass,
-                                    onValueChange = { pass = it },
-                                    label = { Text(stringResource(R.string.set_passphrase_optional)) },
-                                    singleLine = true,
-                                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            androidx.compose.material3.TextButton(onClick = {
-                                backupPassPrompt = false
-                                viewModel.exportBackup(pass) { share(it, context.getString(R.string.set_share_export_backup)) }
-                            }) { Text(stringResource(R.string.common_export)) }
-                        },
-                        dismissButton = {
-                            androidx.compose.material3.TextButton(onClick = { backupPassPrompt = false }) { Text(stringResource(R.string.common_cancel)) }
-                        },
-                    )
-                }
-
-                pendingEnc?.let { uri ->
-                    var pass by remember { mutableStateOf("") }
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { viewModel.pendingEncryptedRestore.value = null },
-                        title = { Text(stringResource(R.string.set_encrypted_backup_title)) },
-                        text = {
                             OutlinedTextField(
                                 value = pass,
                                 onValueChange = { pass = it },
-                                label = { Text(stringResource(R.string.set_passphrase)) },
+                                label = { Text(stringResource(R.string.set_passphrase_optional)) },
                                 singleLine = true,
                                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                             )
-                        },
-                        confirmButton = {
-                            androidx.compose.material3.TextButton(onClick = {
-                                viewModel.restoreFrom(uri, pass)
-                            }) { Text(stringResource(R.string.set_restore)) }
-                        },
-                        dismissButton = {
-                            androidx.compose.material3.TextButton(onClick = { viewModel.pendingEncryptedRestore.value = null }) { Text(stringResource(R.string.common_cancel)) }
-                        },
-                    )
-                }
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            backupPassPrompt = false
+                            viewModel.exportBackup(pass) { share(it, context.getString(R.string.set_share_export_backup)) }
+                        }) { Text(stringResource(R.string.common_export)) }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { backupPassPrompt = false }) { Text(stringResource(R.string.common_cancel)) }
+                    },
+                )
             }
 
-            Section(stringResource(R.string.set_section_demo)) {
-                ToggleRow(
-                    stringResource(R.string.set_demo_title),
-                    stringResource(R.string.set_demo_subtitle),
-                    settings.demoModeEnabled,
-                ) { viewModel.setDemoMode(it) }
+            pendingEnc?.let { uri ->
+                var pass by remember { mutableStateOf("") }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { viewModel.pendingEncryptedRestore.value = null },
+                    title = { Text(stringResource(R.string.set_encrypted_backup_title)) },
+                    text = {
+                        OutlinedTextField(
+                            value = pass,
+                            onValueChange = { pass = it },
+                            label = { Text(stringResource(R.string.set_passphrase)) },
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            viewModel.restoreFrom(uri, pass)
+                        }) { Text(stringResource(R.string.set_restore)) }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { viewModel.pendingEncryptedRestore.value = null }) { Text(stringResource(R.string.common_cancel)) }
+                    },
+                )
             }
         }
-    }
-}
 
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = HiBrand.surface),
-        shape = RoundedCornerShape(14.dp),
-    ) {
-        Column(Modifier.padding(14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall, color = HiBrand.textSecondary)
-            content()
+        this += SectionSpec(
+            group = R.string.set_group_app,
+            title = stringResource(R.string.set_section_demo),
+            keywords = words(R.string.set_demo_title),
+            summary = onOff(settings.demoModeEnabled),
+        ) {
+            ToggleRow(
+                stringResource(R.string.set_demo_title),
+                stringResource(R.string.set_demo_subtitle),
+                settings.demoModeEnabled,
+            ) { viewModel.setDemoMode(it) }
         }
     }
 }

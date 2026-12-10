@@ -5,7 +5,7 @@
     <string name="net_intro">Analyse votre sous-réseau local à la recherche de mineurs sur leurs ports connus (HTTP 80, CGMiner 4028). Seules les adresses LAN privées et Tailscale sont sondées. S\'exécute automatiquement au lancement pour que les appareils apparaissent avant d\'ouvrir Ajouter un mineur.</string>
     <string name="net_this_device">Cet appareil</string>
     <string name="net_not_on_network">Pas sur un réseau Wi-Fi / LAN</string>
-    <string name="net_scan_range_label">Plage de scan (CIDR)</string>
+    <string name="net_scan_range_label">Plages de scan (CIDR, séparées par des virgules)</string>
     <string name="net_scanning_progress">Scan %1$d / %2$d — %3$d trouvés</string>
     <string name="net_last_scan">Dernier scan %1$s.</string>
     <string name="net_restart">Relancer</string>

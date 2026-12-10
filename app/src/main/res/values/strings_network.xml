@@ -5,7 +5,7 @@
     <string name="net_intro">Scans your local subnet for miners on their known ports (HTTP 80, CGMiner 4028). Only private LAN and Tailscale addresses are probed. Runs automatically at launch so devices appear before you open Add Miner.</string>
     <string name="net_this_device">This device</string>
     <string name="net_not_on_network">Not on a Wi-Fi / LAN network</string>
-    <string name="net_scan_range_label">Scan range (CIDR)</string>
+    <string name="net_scan_range_label">Scan ranges (CIDR, comma-separated)</string>
     <string name="net_scanning_progress">Scanning %1$d / %2$d — %3$d found</string>
     <string name="net_last_scan">Last scan %1$s.</string>
     <string name="net_restart">Restart</string>

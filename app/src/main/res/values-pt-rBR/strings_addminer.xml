@@ -7,8 +7,8 @@
     <string name="addm_probing">Sondando…</string>
     <string name="addm_probe_add">Sondar e adicionar</string>
     <string name="addm_scan_local_network">VARRER REDE LOCAL</string>
-    <string name="addm_scan_hint">Sonda apenas endereços privados, apenas em portas de minerador, com limites rígidos. Intervalos maiores que /22 são recusados.</string>
-    <string name="addm_cidr_label">Intervalo CIDR</string>
+    <string name="addm_scan_hint">Sonda apenas endereços privados, apenas em portas de minerador, com limites rígidos. Intervalos maiores que /22 são recusados. Para varrer várias redes de uma vez, separe-as com vírgulas, p. ex. 10.0.0.0/24, 10.0.1.0/24.</string>
+    <string name="addm_cidr_label">Intervalos de rede (separados por vírgulas)</string>
     <string name="addm_scan">Varrer</string>
     <string name="addm_hosts_progress">%1$d / %2$d hosts</string>
     <string name="addm_added">adicionados</string>

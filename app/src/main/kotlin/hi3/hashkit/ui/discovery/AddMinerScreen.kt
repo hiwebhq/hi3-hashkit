@@ -153,16 +153,19 @@ fun AddMinerScreen(
                         value = state.scanCidr,
                         onValueChange = viewModel::onScanCidrChange,
                         label = { Text(stringResource(R.string.addm_cidr_label)) },
-                        singleLine = true,
+                        maxLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (state.savedSubnets.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val typed = hi3.hashkit.discovery.SubnetUtils.splitRanges(state.scanCidr)
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             state.savedSubnets.forEach { subnet ->
                                 androidx.compose.material3.FilterChip(
-                                    selected = state.scanCidr == subnet,
-                                    onClick = { viewModel.onScanCidrChange(subnet) },
+                                    selected = subnet in typed,
+                                    onClick = { viewModel.toggleSavedSubnet(subnet) },
                                     label = { Text(subnet) },
                                 )
                             }

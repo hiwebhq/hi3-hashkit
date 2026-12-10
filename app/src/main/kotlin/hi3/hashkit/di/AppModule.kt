@@ -37,6 +37,9 @@ object AppModule {
         .followRedirects(false)
         .followSslRedirects(false)
         // Enforce the private-address rule on the *connected* socket for every cleartext call.
+        // Honeypot ignore list: refuse before any socket is opened (literal hosts and DNS answers).
+        .addInterceptor(hi3.hashkit.discovery.HoneypotGuard)
+        .dns(hi3.hashkit.discovery.HoneypotGuard)
         .addNetworkInterceptor(hi3.hashkit.discovery.PrivateCleartextInterceptor)
         .build()
 

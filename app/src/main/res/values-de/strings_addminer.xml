@@ -7,8 +7,8 @@
     <string name="addm_probing">Prüfe…</string>
     <string name="addm_probe_add">Prüfen &amp; hinzufügen</string>
     <string name="addm_scan_local_network">LOKALES NETZWERK SCANNEN</string>
-    <string name="addm_scan_hint">Prüft nur private Adressen, nur auf Miner-Ports, mit strikten Limits. Bereiche größer als /22 werden abgelehnt.</string>
-    <string name="addm_cidr_label">CIDR-Bereich</string>
+    <string name="addm_scan_hint">Prüft nur private Adressen, nur auf Miner-Ports, mit strikten Limits. Bereiche größer als /22 werden abgelehnt. Um mehrere Netzwerke auf einmal zu scannen, trenne sie mit Kommas, z. B. 10.0.0.0/24, 10.0.1.0/24.</string>
+    <string name="addm_cidr_label">Netzwerkbereiche (durch Kommas getrennt)</string>
     <string name="addm_scan">Scannen</string>
     <string name="addm_hosts_progress">%1$d / %2$d Hosts</string>
     <string name="addm_added">hinzugefügt</string>

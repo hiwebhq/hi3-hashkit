@@ -5,7 +5,7 @@
     <string name="net_intro">在本地子网上按已知端口（HTTP 80、CGMiner 4028）扫描矿机。只探测私有局域网和 Tailscale 地址。启动时自动运行，因此在打开“添加矿机”前设备就会出现。</string>
     <string name="net_this_device">本设备</string>
     <string name="net_not_on_network">未连接 Wi-Fi / 局域网</string>
-    <string name="net_scan_range_label">扫描范围（CIDR）</string>
+    <string name="net_scan_range_label">扫描范围（CIDR，用逗号分隔）</string>
     <string name="net_scanning_progress">正在扫描 %1$d / %2$d——已发现 %3$d 台</string>
     <string name="net_last_scan">上次扫描：%1$s。</string>
     <string name="net_restart">重新扫描</string>

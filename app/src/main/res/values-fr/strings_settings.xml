@@ -226,4 +226,17 @@
     <string name="set_secret_saved_label">%1$s (enregistré — saisir pour remplacer, vide pour effacer)</string>
     <string name="set_secret_save">Enregistrer</string>
     <string name="set_secret_replace">Remplacer</string>
+    <string name="set_search_hint">Rechercher dans les réglages</string>
+    <string name="set_search_no_match">Aucun réglage ne correspond à « %1$s ».</string>
+    <string name="set_group_general">GÉNÉRAL</string>
+    <string name="set_group_fleet">FLOTTE ET SCAN</string>
+    <string name="set_group_alerts">ALERTES ET NOTIFICATIONS</string>
+    <string name="set_group_integrations">INTÉGRATIONS</string>
+    <string name="set_group_app">APP ET DONNÉES</string>
+    <string name="set_section_honeypot">LISTE DES HONEYPOTS À IGNORER</string>
+    <string name="set_honeypot_label">Adresses IP à ignorer</string>
+    <string name="set_honeypot_hint">Leurres qui ne sont pas de vrais mineurs et déclenchent une alarme au moindre contact. Hashkit ne scanne, n\'ajoute et n\'interroge jamais une adresse de cette liste. Séparez les adresses par des virgules.</string>
+    <string name="set_honeypot_count">Adresses ignorées : %1$d</string>
+    <string name="set_honeypot_invalid">Pas une adresse IP, ignorée : %1$s</string>
+    <string name="set_honeypot_keywords">honeypot leurre ignorer</string>
 </resources>

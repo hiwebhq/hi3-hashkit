@@ -29,6 +29,6 @@
     <!-- Add dialog -->
     <string name="farms_name">Название</string>
     <string name="farms_name_placeholder">Домашняя лаборатория</string>
-    <string name="farms_subnet_label">Подсеть сканирования (CIDR)</string>
+    <string name="farms_subnet_label">Подсети сканирования (CIDR, через запятую)</string>
     <string name="farms_create">Создать</string>
 </resources>

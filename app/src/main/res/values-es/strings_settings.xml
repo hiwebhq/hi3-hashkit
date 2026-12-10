@@ -225,4 +225,17 @@
     <string name="set_secret_saved_label">%1$s (guardado — escribe para reemplazar, vacío para borrar)</string>
     <string name="set_secret_save">Guardar</string>
     <string name="set_secret_replace">Reemplazar</string>
+    <string name="set_search_hint">Buscar en ajustes</string>
+    <string name="set_search_no_match">Ningún ajuste coincide con «%1$s».</string>
+    <string name="set_group_general">GENERAL</string>
+    <string name="set_group_fleet">FLOTA Y ESCANEO</string>
+    <string name="set_group_alerts">ALERTAS Y NOTIFICACIONES</string>
+    <string name="set_group_integrations">INTEGRACIONES</string>
+    <string name="set_group_app">APP Y DATOS</string>
+    <string name="set_section_honeypot">LISTA DE HONEYPOTS A IGNORAR</string>
+    <string name="set_honeypot_label">Direcciones IP a ignorar</string>
+    <string name="set_honeypot_hint">Señuelos que no son mineros reales y disparan una alarma al tocarlos. Hashkit nunca escanea, añade ni consulta una dirección de esta lista. Separa las direcciones con comas.</string>
+    <string name="set_honeypot_count">Direcciones ignoradas: %1$d</string>
+    <string name="set_honeypot_invalid">No es una dirección IP, se omite: %1$s</string>
+    <string name="set_honeypot_keywords">honeypot señuelo ignorar</string>
 </resources>

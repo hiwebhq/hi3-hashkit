@@ -123,6 +123,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setExtraSubnets(csv: String) = viewModelScope.launch { repo.setExtraSubnets(csv) }
+    fun setHoneypotIgnoreIps(text: String) = viewModelScope.launch { repo.setHoneypotIgnoreIps(text) }
 
     fun exportFleetCsv(onReady: (android.content.Intent) -> Unit) = viewModelScope.launch {
         val file = exporter.telemetryCsv(null, System.currentTimeMillis() - 7 * 86_400_000L)

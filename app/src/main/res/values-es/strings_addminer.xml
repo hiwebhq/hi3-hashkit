@@ -7,8 +7,8 @@
     <string name="addm_probing">Sondeando…</string>
     <string name="addm_probe_add">Sondear y añadir</string>
     <string name="addm_scan_local_network">ESCANEAR RED LOCAL</string>
-    <string name="addm_scan_hint">Sondea solo direcciones privadas, solo en puertos de mineros, con límites estrictos. Se rechazan rangos mayores que /22.</string>
-    <string name="addm_cidr_label">Rango CIDR</string>
+    <string name="addm_scan_hint">Sondea solo direcciones privadas, solo en puertos de mineros, con límites estrictos. Se rechazan rangos mayores que /22. Para escanear varias redes a la vez, sepáralas con comas, p. ej. 10.0.0.0/24, 10.0.1.0/24.</string>
+    <string name="addm_cidr_label">Rangos de red (separados por comas)</string>
     <string name="addm_scan">Escanear</string>
     <string name="addm_hosts_progress">%1$d / %2$d hosts</string>
     <string name="addm_added">añadido</string>

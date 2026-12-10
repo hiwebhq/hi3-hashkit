@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.85.0
+
+- **Settings is easier to navigate.** The app update is pinned at the top, every other section
+  is collapsed to one row and opens on tap, sections are grouped (General, Fleet & Scanning,
+  Alerts & Notifications, Integrations, App & Data), and a search box finds a setting by name.
+  Sections with an on/off switch show their state while closed.
+- **Scan several networks at once.** Add miners, the Network scan screen and farms accept
+  comma-separated ranges (e.g. `10.0.0.0/24, 10.0.1.0/24`); a farm with several subnets now has
+  all of them scanned, not just the first. Saved subnets are toggle chips. A bare address ending
+  in `.0` means its /24, any other bare address one host. Each range is still capped at /22 and
+  one scan at 4,096 hosts.
+- **Honeypot ignore list** (Settings → Fleet & Scanning). Decoy addresses listed there are never
+  scanned, added (manually or by mDNS) or polled: the list is enforced in the host validator and
+  in the HTTP client before a socket is opened, and is loaded at app start.
+
 ## 0.84.2
 
 - Version bump only; no functional changes since 0.84.1.

@@ -156,6 +156,9 @@ class MinerRepository @Inject constructor(
 
     /** Probe a host with every real adapter (each on its own port) and register if supported. */
     suspend fun addByHost(host: String, port: Int = 0): AddMinerResult {
+        if (hi3.hashkit.discovery.MinerHostValidator.isIgnored(host)) {
+            return AddMinerResult.NotSupported("$host is on the honeypot ignore list")
+        }
         var lastUnreachable: String? = null
         for (adapter in registry.probeable()) {
             val probePort = if (port > 0) port else adapter.defaultPort

@@ -7,8 +7,8 @@
     <string name="addm_probing">正在探测…</string>
     <string name="addm_probe_add">探测并添加</string>
     <string name="addm_scan_local_network">扫描本地网络</string>
-    <string name="addm_scan_hint">仅探测私有地址、仅限矿机端口，并有严格限制。超过 /22 的网段会被拒绝。</string>
-    <string name="addm_cidr_label">CIDR 网段</string>
+    <string name="addm_scan_hint">仅探测私有地址、仅限矿机端口，并有严格限制。超过 /22 的网段会被拒绝。如需同时扫描多个网络，请用逗号分隔，例如 10.0.0.0/24, 10.0.1.0/24。</string>
+    <string name="addm_cidr_label">网段（用逗号分隔）</string>
     <string name="addm_scan">扫描</string>
     <string name="addm_hosts_progress">%1$d / %2$d 台主机</string>
     <string name="addm_added">已添加</string>

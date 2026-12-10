@@ -40,7 +40,7 @@ class AutoScanManager @Inject constructor(
     data class State(
         /** The device's current LAN IPv4 address, or null when off-network. */
         val localIp: String? = null,
-        /** Target range, e.g. "10.0.0.0/24". Empty until a network is detected. */
+        /** Target range(s), e.g. "10.0.0.0/24, 10.0.1.0/24". Empty until a network is detected. */
         val cidr: String = "",
         val running: Boolean = false,
         val scanned: Int = 0,
@@ -76,7 +76,7 @@ class AutoScanManager @Inject constructor(
             if (!settingsRepository.current().autoScanOnStartup) return@launch
             // Prefer the active farm's subnets; fall back to the detected /24.
             val farm = farmRepository.activeOrDefaultFarm()
-            val farmCidr = farm?.subnetsCsv?.split(",")?.map { it.trim() }?.firstOrNull { it.isNotBlank() }
+            val farmCidr = farm?.subnetsCsv?.let(SubnetUtils::normalizeRanges)
             if (farm != null && farmCidr != null) {
                 _state.value = _state.value.copy(cidr = farmCidr, farmId = farm.id, farmName = farm.name)
                 start(farmCidr, farm.id, farm.name)
@@ -87,31 +87,20 @@ class AutoScanManager @Inject constructor(
     }
 
     /**
-     * Start a scan. [cidrOverride] targets a specific range (e.g. a farm's subnet); when
+     * Start a scan. [cidrOverride] targets specific ranges (e.g. a farm's subnets, comma-separated); when
      * [assignFarmId] is set, discovered miners are tagged to that farm.
      */
     fun start(cidrOverride: String? = null, assignFarmId: Long? = null, farmName: String? = null) {
         if (_state.value.running) return
         refreshNetwork()
         val target = cidrOverride?.trim()?.ifBlank { null } ?: _state.value.cidr
-        val cidr = SubnetUtils.parseCidr(target)
-        if (cidr == null) {
-            _state.value = _state.value.copy(
-                message = if (_state.value.localIp == null)
-                    "Not on a Wi-Fi/LAN network — connect and try again."
-                else "Enter a private CIDR like 192.168.1.0/24.",
-            )
-            return
-        }
-        val hosts = SubnetUtils.expand(cidr)
-        if (hosts == null) {
-            _state.value = _state.value.copy(
-                message = "Range larger than /${SubnetUtils.DEFAULT_MAX_PREFIX} — narrow it first.",
-            )
+        val ranges = SubnetUtils.parseRanges(target)
+        if (ranges !is SubnetUtils.Ranges.Ok) {
+            _state.value = _state.value.copy(message = rangeProblem(ranges, onNetwork = _state.value.localIp != null))
             return
         }
         _state.value = _state.value.copy(cidr = target)
-        runScan(hosts, assignFarmId, farmName)
+        runScan(ranges.hosts, assignFarmId, farmName)
     }
 
     /**
@@ -177,7 +166,7 @@ class AutoScanManager @Inject constructor(
     fun scanFarm(farmId: Long) {
         scope.launch {
             val farm = farmRepository.byId(farmId) ?: return@launch
-            val cidr = farm.subnetsCsv.split(",").map { it.trim() }.firstOrNull { it.isNotBlank() }
+            val cidr = SubnetUtils.normalizeRanges(farm.subnetsCsv)
             if (cidr == null) {
                 _state.value = _state.value.copy(message = "${farm.name} has no subnet set.")
                 return@launch
@@ -206,4 +195,16 @@ class AutoScanManager @Inject constructor(
     fun setCidr(value: String) {
         _state.value = _state.value.copy(cidr = value.trim(), message = null)
     }
+}
+
+/** Status text for a range list that cannot be scanned (English, like the rest of this status line). */
+private fun rangeProblem(ranges: SubnetUtils.Ranges, onNetwork: Boolean): String = when (ranges) {
+    is SubnetUtils.Ranges.Invalid -> "\"${ranges.token}\" is not a private range — use e.g. 192.168.1.0/24."
+    is SubnetUtils.Ranges.TooLarge ->
+        "${ranges.token} is larger than /${SubnetUtils.DEFAULT_MAX_PREFIX} — narrow it first."
+    is SubnetUtils.Ranges.TooManyHosts ->
+        "${ranges.count} hosts in total — the limit per scan is ${SubnetUtils.MAX_TOTAL_HOSTS}."
+    else ->
+        if (onNetwork) "Enter a private CIDR like 192.168.1.0/24."
+        else "Not on a Wi-Fi/LAN network — connect and try again."
 }

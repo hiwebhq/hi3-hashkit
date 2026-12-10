@@ -75,7 +75,9 @@
     <string name="vm_add_already_tracked">Bereits erfasst; Adresse aktualisiert.</string>
     <string name="vm_add_unreachable">Nicht erreichbar: %1$s</string>
     <string name="vm_add_cidr_hint">Gib ein privates CIDR wie 192.168.1.0/24 ein.</string>
-    <string name="vm_add_range_too_large">Bereich größer als /%1$d — grenze ihn vor dem Scannen ein.</string>
+    <string name="vm_add_range_too_large_named">%1$s ist größer als /%2$d — grenze ihn vor dem Scannen ein.</string>
+    <string name="vm_add_range_invalid">„%1$s“ ist kein privater Bereich. Verwende z. B. 192.168.1.0/24.</string>
+    <string name="vm_add_too_many_hosts">%1$d Hosts insgesamt — das Limit pro Scan ist %2$d. Entferne einen Bereich.</string>
     <string name="vm_add_scan_done">%1$d Hosts gescannt, %2$d Miner gefunden.</string>
     <string name="vm_add_scan_cancelled">Scan abgebrochen.</string>
     <string name="vm_add_mdns_searching">Suche per mDNS…</string>
@@ -129,4 +131,5 @@
     <string name="bulk_mode_quiet">Leiser Modus</string>
     <string name="bulk_mode_normal">Normaler Modus</string>
     <string name="bulk_mode_boost">Boost-Modus</string>
+    <string name="vm_add_ignored">Diese Adresse steht auf deiner Honeypot-Ignorierliste.</string>
 </resources>

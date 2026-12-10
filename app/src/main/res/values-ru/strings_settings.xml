@@ -226,4 +226,17 @@
     <string name="set_secret_saved_label">%1$s (сохранено — введите для замены, пусто для удаления)</string>
     <string name="set_secret_save">Сохранить</string>
     <string name="set_secret_replace">Заменить</string>
+    <string name="set_search_hint">Поиск по настройкам</string>
+    <string name="set_search_no_match">Нет настроек по запросу «%1$s».</string>
+    <string name="set_group_general">ОБЩИЕ</string>
+    <string name="set_group_fleet">ПАРК И СКАНИРОВАНИЕ</string>
+    <string name="set_group_alerts">ОПОВЕЩЕНИЯ И УВЕДОМЛЕНИЯ</string>
+    <string name="set_group_integrations">ИНТЕГРАЦИИ</string>
+    <string name="set_group_app">ПРИЛОЖЕНИЕ И ДАННЫЕ</string>
+    <string name="set_section_honeypot">СПИСОК ИГНОРИРУЕМЫХ ХАНИПОТОВ</string>
+    <string name="set_honeypot_label">IP-адреса для игнорирования</string>
+    <string name="set_honeypot_hint">Приманки, которые не являются настоящими майнерами и поднимают тревогу при обращении. Hashkit никогда не сканирует, не добавляет и не опрашивает адреса из этого списка. Разделяйте адреса запятыми.</string>
+    <string name="set_honeypot_count">Игнорируемых адресов: %1$d</string>
+    <string name="set_honeypot_invalid">Не IP-адрес, пропущено: %1$s</string>
+    <string name="set_honeypot_keywords">ханипот приманка игнорировать honeypot</string>
 </resources>

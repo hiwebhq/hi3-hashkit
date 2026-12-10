@@ -73,7 +73,9 @@
     <string name="vm_add_already_tracked">Уже отслеживается; адрес обновлён.</string>
     <string name="vm_add_unreachable">Недоступен: %1$s</string>
     <string name="vm_add_cidr_hint">Введите частный CIDR, например 192.168.1.0/24.</string>
-    <string name="vm_add_range_too_large">Диапазон шире /%1$d — сузьте его перед сканированием.</string>
+    <string name="vm_add_range_too_large_named">%1$s шире /%2$d — сузьте его перед сканированием.</string>
+    <string name="vm_add_range_invalid">«%1$s» — не частный диапазон. Используйте, например, 192.168.1.0/24.</string>
+    <string name="vm_add_too_many_hosts">Всего хостов: %1$d — лимит на одно сканирование: %2$d. Уберите один диапазон.</string>
     <string name="vm_add_scan_done">Просканировано хостов: %1$d, найдено майнеров: %2$d.</string>
     <string name="vm_add_scan_cancelled">Сканирование отменено.</string>
     <string name="vm_add_mdns_searching">Поиск через mDNS…</string>
@@ -127,4 +129,5 @@
     <string name="bulk_mode_quiet">Тихий режим</string>
     <string name="bulk_mode_normal">Обычный режим</string>
     <string name="bulk_mode_boost">Режим буст</string>
+    <string name="vm_add_ignored">Этот адрес есть в вашем списке игнорируемых ханипотов.</string>
 </resources>

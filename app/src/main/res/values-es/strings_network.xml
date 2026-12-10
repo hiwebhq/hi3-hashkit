@@ -5,7 +5,7 @@
     <string name="net_intro">Escanea tu subred local buscando mineros en sus puertos conocidos (HTTP 80, CGMiner 4028). Solo se sondean direcciones privadas de LAN y Tailscale. Se ejecuta automáticamente al abrir la app, así los dispositivos aparecen antes de entrar en Añadir minero.</string>
     <string name="net_this_device">Este dispositivo</string>
     <string name="net_not_on_network">Sin red Wi-Fi / LAN</string>
-    <string name="net_scan_range_label">Rango de escaneo (CIDR)</string>
+    <string name="net_scan_range_label">Rangos de escaneo (CIDR, separados por comas)</string>
     <string name="net_scanning_progress">Escaneando %1$d / %2$d — %3$d encontrados</string>
     <string name="net_last_scan">Último escaneo %1$s.</string>
     <string name="net_restart">Reiniciar</string>

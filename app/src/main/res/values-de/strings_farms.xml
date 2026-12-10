@@ -29,6 +29,6 @@
     <!-- Add dialog -->
     <string name="farms_name">Name</string>
     <string name="farms_name_placeholder">Heimlabor</string>
-    <string name="farms_subnet_label">Scan-Subnetz (CIDR)</string>
+    <string name="farms_subnet_label">Scan-Subnetze (CIDR, durch Kommas getrennt)</string>
     <string name="farms_create">Erstellen</string>
 </resources>

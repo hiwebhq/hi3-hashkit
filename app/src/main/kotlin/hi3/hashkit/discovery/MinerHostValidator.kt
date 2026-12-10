@@ -9,6 +9,8 @@ import java.net.InetAddress
  * Tailscale's 100.64.0.0/10) addresses. Public addresses are refused — the app
  * never scans or polls the public Internet.
  *
+ * Addresses on the user's honeypot ignore list are refused the same way ([setIgnoredIps]).
+ *
  * Two layers enforce it:
  *  - callers pre-check with [resolvesToAllowed] / [resolveAllowed] and connect raw sockets to
  *    the vetted [InetAddress] (never to the hostname, which would resolve a second time);
@@ -28,16 +30,35 @@ object MinerHostValidator {
         return if (octets.all { it in 0..255 }) octets.toIntArray() else null
     }
 
-    fun isAllowedIp(ip: String): Boolean {
+    /** Private/CGNAT/link-local/loopback literal — the address policy alone, ignore list aside. */
+    fun isPrivateIp(ip: String): Boolean {
         val octets = parseIpv4(ip) ?: return false
         return isAllowedOctets(octets[0], octets[1])
     }
+
+    /** May the app connect to [ip]? Private, and not on the user's honeypot ignore list. */
+    fun isAllowedIp(ip: String): Boolean = isPrivateIp(ip) && !isIgnored(ip)
+
+    /**
+     * Addresses the user has declared off-limits (decoys that raise an alarm when touched).
+     * Because every scan, probe, poll and raw socket is vetted here, listing an address means
+     * the app never opens a connection to it.
+     */
+    @Volatile
+    private var ignoredIps: Set<String> = emptySet()
+
+    fun setIgnoredIps(ips: Collection<String>) {
+        ignoredIps = ips.toSet()
+    }
+
+    fun isIgnored(host: String): Boolean = host.trim() in ignoredIps
 
     /** Same policy on a resolved address: IPv4 only (IPv6 fails closed, there are no v6 miners here). */
     fun isAllowedAddress(address: InetAddress): Boolean {
         val v4 = address as? Inet4Address ?: return false
         val b = v4.address
-        return isAllowedOctets(b[0].toInt() and OCTET_MASK, b[1].toInt() and OCTET_MASK)
+        return isAllowedOctets(b[0].toInt() and OCTET_MASK, b[1].toInt() and OCTET_MASK) &&
+            !isIgnored(v4.hostAddress.orEmpty())
     }
 
     private const val OCTET_MASK = 0xFF

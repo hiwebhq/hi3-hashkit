@@ -108,6 +108,7 @@ class PollingEngine @Inject constructor(
     private suspend fun safetyCycle() {
         val armed = repository.observeMinerEntities().first()
             .filter { !it.isDemo && it.plugType != null && it.plugCutoffTempC != null }
+            .filterNot { hi3.hashkit.discovery.MinerHostValidator.isIgnored(it.host) }
         if (armed.isEmpty()) return
         supervisorScope {
             armed.map { entity ->
@@ -129,7 +130,9 @@ class PollingEngine @Inject constructor(
     suspend fun pollAllOnce() {
         val startedAt = System.nanoTime()
         val settings = settingsRepository.current()
+        // A tracked device whose address is on the honeypot ignore list is left alone entirely.
         val miners = repository.observeMinerEntities().first()
+            .filterNot { hi3.hashkit.discovery.MinerHostValidator.isIgnored(it.host) }
         // Telemetry fetched this cycle, reused below instead of re-querying it per miner.
         val fetched = java.util.concurrent.ConcurrentHashMap<Long, hi3.hashkit.domain.model.MinerTelemetry>()
         supervisorScope {

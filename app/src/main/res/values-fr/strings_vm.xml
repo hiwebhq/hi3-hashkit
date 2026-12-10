@@ -73,7 +73,9 @@
     <string name="vm_add_already_tracked">Déjà suivi ; adresse mise à jour.</string>
     <string name="vm_add_unreachable">Injoignable : %1$s</string>
     <string name="vm_add_cidr_hint">Saisissez un CIDR privé comme 192.168.1.0/24.</string>
-    <string name="vm_add_range_too_large">Plage plus grande que /%1$d — réduisez-la avant de scanner.</string>
+    <string name="vm_add_range_too_large_named">%1$s est plus grande que /%2$d — réduisez-la avant de scanner.</string>
+    <string name="vm_add_range_invalid">« %1$s » n\'est pas une plage privée. Utilisez p. ex. 192.168.1.0/24.</string>
+    <string name="vm_add_too_many_hosts">%1$d hôtes au total — la limite par scan est de %2$d. Retirez une plage.</string>
     <string name="vm_add_scan_done">%1$d hôtes scannés, %2$d mineur(s) trouvé(s).</string>
     <string name="vm_add_scan_cancelled">Scan annulé.</string>
     <string name="vm_add_mdns_searching">Recherche via mDNS…</string>
@@ -127,4 +129,5 @@
     <string name="bulk_mode_quiet">Mode silencieux</string>
     <string name="bulk_mode_normal">Mode normal</string>
     <string name="bulk_mode_boost">Mode boost</string>
+    <string name="vm_add_ignored">Cette adresse figure dans votre liste de honeypots à ignorer.</string>
 </resources>

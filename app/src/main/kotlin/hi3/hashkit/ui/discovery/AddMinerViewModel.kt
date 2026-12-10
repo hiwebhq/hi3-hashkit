@@ -60,9 +60,9 @@ class AddMinerViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 _state.value = _state.value.copy(
-                    savedSubnets = settings.extraSubnetsCsv.split(",")
-                        .map { it.trim() }
-                        .filter { SubnetUtils.parseCidr(it) != null },
+                    savedSubnets = SubnetUtils.splitRanges(settings.extraSubnetsCsv)
+                        .filter { SubnetUtils.parseCidr(it) != null }
+                        .distinct(),
                 )
             }
         }
@@ -76,9 +76,31 @@ class AddMinerViewModel @Inject constructor(
         _state.value = _state.value.copy(scanCidr = value, scanMessage = null)
     }
 
+    /** Add a saved subnet to the range list, or take it out if it is already there. */
+    fun toggleSavedSubnet(subnet: String) {
+        val current = SubnetUtils.splitRanges(_state.value.scanCidr)
+        val next = if (subnet in current) current - subnet else current + subnet
+        onScanCidrChange(next.joinToString(", "))
+    }
+
+    private fun rangeProblem(ranges: SubnetUtils.Ranges): String = when (ranges) {
+        is SubnetUtils.Ranges.Invalid -> appContext.getString(R.string.vm_add_range_invalid, ranges.token)
+        is SubnetUtils.Ranges.TooLarge -> appContext.getString(
+            R.string.vm_add_range_too_large_named, ranges.token, SubnetUtils.DEFAULT_MAX_PREFIX,
+        )
+        is SubnetUtils.Ranges.TooManyHosts -> appContext.getString(
+            R.string.vm_add_too_many_hosts, ranges.count, SubnetUtils.MAX_TOTAL_HOSTS,
+        )
+        else -> appContext.getString(R.string.vm_add_cidr_hint)
+    }
+
     fun addManual() {
         val host = _state.value.manualHost.trim()
         if (host.isEmpty()) return
+        if (MinerHostValidator.isIgnored(host)) {
+            _state.value = _state.value.copy(manualMessage = appContext.getString(R.string.vm_add_ignored))
+            return
+        }
         _state.value = _state.value.copy(manualBusy = true, manualMessage = null)
         viewModelScope.launch {
             // Hostnames (Tailscale MagicDNS, .local) need a DNS lookup — off the main thread, or
@@ -109,20 +131,12 @@ class AddMinerViewModel @Inject constructor(
 
     fun startScan() {
         if (_state.value.scanning) return
-        val cidr = SubnetUtils.parseCidr(_state.value.scanCidr)
-        if (cidr == null) {
-            _state.value = _state.value.copy(
-                scanMessage = appContext.getString(R.string.vm_add_cidr_hint),
-            )
+        val ranges = SubnetUtils.parseRanges(_state.value.scanCidr)
+        if (ranges !is SubnetUtils.Ranges.Ok) {
+            _state.value = _state.value.copy(scanMessage = rangeProblem(ranges))
             return
         }
-        val hosts = SubnetUtils.expand(cidr)
-        if (hosts == null) {
-            _state.value = _state.value.copy(
-                scanMessage = appContext.getString(R.string.vm_add_range_too_large, SubnetUtils.DEFAULT_MAX_PREFIX),
-            )
-            return
-        }
+        val hosts = ranges.hosts
         _state.value = _state.value.copy(
             scanning = true,
             scanMessage = null,
